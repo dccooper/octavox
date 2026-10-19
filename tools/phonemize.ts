@@ -2,6 +2,7 @@
 // Usage: npx tsx tools/phonemize.ts IN.mid LYRICS.txt --lang LANG > OUT.mid
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { pathToFileURL } from 'node:url';
 import { parseMidi, writeMidi } from '../src/midi';
 import type { Note, Song } from '../src/types';
@@ -12,7 +13,7 @@ const VOWELS = new Set(['AA', 'AE', 'AH', 'AO', 'AW', 'AY', 'EH', 'ER', 'EY', 'I
 const IPA: Record<string, string[]> = {
   'tʃ': ['CH'], 'dʒ': ['JH'], 'ts': ['T', 'S'], 'pf': ['P', 'F'],
   'aɪ': ['AY'], 'aʊ': ['AW'], 'ɔɪ': ['OY'], 'ɔø': ['OY'], 'eɪ': ['EY'], 'oʊ': ['OW'], 'əʊ': ['OW'],
-  a: ['AA'], ɑ: ['AA'], ɒ: ['AO'], ɐ: ['AH'], ʌ: ['AH'], ə: ['AH'], ɘ: ['AH'], ɜ: ['ER'], ɚ: ['ER'], ɝ: ['ER'],
+  a: ['AA'], ɑ: ['AA'], ᵻ: ['IH'], ɒ: ['AO'], ɐ: ['AH'], ʌ: ['AH'], ə: ['AH'], ɘ: ['AH'], ɜ: ['ER'], ɚ: ['ER'], ɝ: ['ER'],
   æ: ['AE'], ɛ: ['EH'], e: ['EY'], ɪ: ['IH'], i: ['IY'], ɔ: ['AO'], o: ['OW'], ʊ: ['UH'], u: ['UW'],
   y: ['UE'], ʏ: ['UE'], ʉ: ['UE'], ø: ['OE'], œ: ['OE'], ɵ: ['OE'],
   p: ['P'], b: ['B'], t: ['T'], d: ['D'], k: ['K'], g: ['G'], ɡ: ['G'],
@@ -75,13 +76,52 @@ export function espeakIpa(word: string, lang: string, bin = 'espeak-ng'): string
   return r.stdout;
 }
 
-export function phonemizeWord(word: string, lang: string): string[] {
-  return ipaToCodes(espeakIpa(word, lang));
+/** English espeak (en-us) output: the flapped t/d is sung as T, not the R that ɾ means elsewhere. */
+export function englishIpaToCodes(ipa: string): string[] {
+  return ipaToCodes(ipa.replace(/ɾ/g, 't'));
+}
+
+// CMUdict (tools/cmudict.dict, BSD-2-Clause): word -> pronunciations in file order, stress digits stripped.
+let cmu: Map<string, string[][]> | undefined;
+function cmudict(): Map<string, string[][]> {
+  if (cmu) return cmu;
+  cmu = new Map();
+  const file = fileURLToPath(new URL('./cmudict.dict', import.meta.url));
+  for (const line of readFileSync(file, 'utf8').split('\n')) {
+    const [head, ...codes] = line.split('#')[0].trim().split(/\s+/);
+    if (!head || !codes.length) continue;
+    const word = head.replace(/\(\d+\)$/, '');
+    cmu.set(word, [...(cmu.get(word) ?? []), codes.map((c) => c.replace(/\d/g, ''))]);
+  }
+  return cmu;
+}
+
+// Sung forms: where the dictionary's first entry is the spoken weak form, or archaic words espeak gets wrong.
+const SUNG: Record<string, string[]> = {
+  and: ['AE', 'N', 'D'],
+  "heav'nly": ['HH', 'EH', 'V', 'N', 'L', 'IY'],
+  "e'en": ['IY', 'N'],
+  eventide: ['IY', 'V', 'AH', 'N', 'T', 'AY', 'D'],
+  "th'angelic": ['DH', 'AE', 'N', 'JH', 'EH', 'L', 'IH', 'K'],
+};
+
+/**
+ * Codes for one word. English: CMUdict (the first variant with `syllables` vowels, else the first),
+ * falling back to espeak en-us for words it lacks (o'er, heav'nly). Other languages: espeak.
+ */
+export function phonemizeWord(word: string, lang: string, syllables?: number): string[] {
+  if (lang !== 'en' && !lang.startsWith('en-')) return ipaToCodes(espeakIpa(word, lang));
+  const key = word.toLowerCase().replace(/[\u2018\u2019\u02BC]/g, "'");
+  if (SUNG[key]) return [...SUNG[key]];
+  const vars = cmudict().get(key);
+  if (!vars) return englishIpaToCodes(espeakIpa(word, 'en-us'));
+  const vowels = (v: string[]) => v.filter((c) => VOWELS.has(c)).length;
+  return [...(vars.find((v) => syllables !== undefined && vowels(v) === syllables) ?? vars[0])];
 }
 
 const PARTS = 'SATB';
 
-export function applyLyrics(song: Song, lyricsText: string, phonemizeWordFn: (w: string) => string[]): Song {
+export function applyLyrics(song: Song, lyricsText: string, phonemizeWordFn: (w: string, syllables: number) => string[]): Song {
   const out: Song = {
     duration: song.duration,
     tracks: song.tracks.map((t) => ({ name: t.name, notes: t.notes.map((n) => ({ ...n, phonemes: [...n.phonemes] })) })),
@@ -116,7 +156,7 @@ export function applyLyrics(song: Song, lyricsText: string, phonemizeWordFn: (w:
       const raw = tok.replace(/[\u2018\u2019\u02BC]/g, "'").split('-').map((p) => (p === '_' ? p : p.replace(/[^\p{L}\p{N}']/gu, ''))).filter(Boolean);
       const parts = raw.filter((p) => p !== '_');
       if (!parts.length) continue;
-      const split = splitSyllables(phonemizeWordFn(parts.join('')), parts.length);
+      const split = splitSyllables(phonemizeWordFn(parts.join(''), parts.length), parts.length);
       for (const p of raw) {
         if (p !== '_') { sylls.push(split.shift()!); continue; }
         const v = [...(sylls[sylls.length - 1] ?? [])].reverse().find((x) => VOWELS.has(x));
@@ -170,7 +210,7 @@ function main(): void {
   }
   try {
     const song = parseMidi(new Uint8Array(readFileSync(pos[0])));
-    const res = applyLyrics(song, readFileSync(pos[1], 'utf8'), (w) => phonemizeWord(w, lang));
+    const res = applyLyrics(song, readFileSync(pos[1], 'utf8'), (w, n) => phonemizeWord(w, lang, n));
     process.stdout.write(Buffer.from(writeMidi(res)));
   } catch (e) {
     process.stderr.write(`phonemize: ${(e as Error).message}\n`);

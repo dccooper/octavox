@@ -208,3 +208,4 @@ All DSP is pure functions over `Float32Array`. Nothing reaches into Web Audio, s
 | 2026-10-19 | Original names and designs, Choir's ranges | Ranges are facts; names and branding belong to TE | Reusing TE's names |
 | 2026-10-19 | Firmware research is time-boxed, stops at encryption, keeps nothing in the repo | Optional extra research; avoids DMCA §1201 risk | Full reverse engineering as a goal in itself |
 | 2026-10-19 | Song licences no longer limited to public domain / CC; CPDL editions allowed | Personal project, not distributed (user) | Public domain or CC only |
+| 2026-10-19 | English phonemes from CMUdict (vendored, BSD-2), espeak-ng en-us fallback; American accent | Fixes 37% wrong sung phonemes from the en-gb espeak path; same ARPABET codes as the synth | espeak-only, neural G2P |

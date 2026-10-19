@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { splitSyllables, ipaToCodes, applyLyrics, espeakIpa, phonemizeWord } from '../tools/phonemize';
+import { splitSyllables, ipaToCodes, applyLyrics, espeakIpa, phonemizeWord, englishIpaToCodes } from '../tools/phonemize';
 import { parseMidi, writeMidi } from '../src/midi';
 import type { Song } from '../src/types';
 import { PHONEMES } from "../src/phonemes";
@@ -165,6 +165,38 @@ describe('espeak', () => {
   });
   it.skipIf(!hasEspeak)('real espeak output', () => {
     expect(phonemizeWord('night', 'en')).toEqual(['N', 'AY', 'T']);
+  });
+});
+
+describe('english dictionary (CMUdict)', () => {
+  const ph = (w: string, n?: number) => phonemizeWord(w, 'en', n).join(' ');
+  it('dictionary pronunciations, stress stripped, case-insensitive', () => {
+    expect(ph('a')).toBe('AH');
+    expect(ph('fair')).toBe('F EH R');
+    expect(ph('God')).toBe('G AA D');
+    expect(ph('delight')).toBe('D IH L AY T');
+    expect(phonemizeWord('fair', 'en-us').join(' ')).toBe('F EH R');
+  });
+  it('sung-form override: and is AE N D, not the weak AH N D', () => {
+    expect(ph('and')).toBe('AE N D');
+  });
+  it('archaic contractions espeak gets wrong are overrides', () => {
+    expect(ph("heav'nly")).toBe('HH EH V N L IY');
+    expect(ph("e'en")).toBe('IY N');
+    expect(ph('eventide')).toBe('IY V AH N T AY D');
+    expect(ph("th'angelic")).toBe('DH AE N JH EH L IH K');
+  });
+  it('variant whose vowel count matches the sung syllables', () => {
+    expect(ph('our', 1)).toBe('AW R');
+    expect(ph('our', 2)).toBe('AW ER');
+  });
+  it.skipIf(!hasEspeak)("words missing from the dictionary fall back to espeak en-us", () => {
+    expect(ph("o'er")).toBe('OW R');
+  });
+  it('weak vowel ᵻ is IH; the flap is T only in the English fallback', () => {
+    expect(ipaToCodes('ɹᵻdʒˈɔɪs')).toEqual(['R', 'IH', 'JH', 'OY', 'S']);
+    expect(englishIpaToCodes('bjˈuːɾi')).toEqual(['B', 'Y', 'UW', 'T', 'IY']);
+    expect(ipaToCodes('ɾ')).toEqual(['R']);
   });
 });
 

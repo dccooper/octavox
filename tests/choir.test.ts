@@ -29,15 +29,13 @@ describe('allocate', () => {
     const r = allocate(song([tr('S', [84, 70]), tr('A', [65]), tr('T', [60]), tr('B', [36, 50])]));
     expect(Object.keys(r).sort()).toEqual(DOLLS.map((d) => d.name).sort());
     expect(r.Tinsel.map((x) => x.pitch)).toEqual([72, 70]);
-    expect(r.Clementine.map((x) => x.pitch)).toEqual([72, 70]);
     expect(r.Boulder.map((x) => x.pitch)).toEqual([48, 50]);
-    expect(r.Fennimore.map((x) => x.pitch)).toEqual([48, 50]);
   });
   it('test_named_parts', () => {
     const r = allocate(song([tr('Bass', [50]), tr('Tenor', [60]), tr('Alto', [65]), tr('Soprano', [72])]));
     expect(r.Boulder[0].pitch).toBe(50);
-    expect(r.Quill[0].pitch).toBe(60);
-    expect(r.Juniper[0].pitch).toBe(65);
+    expect(r.Marguerite[0].pitch).toBe(60);
+    expect(r.Wren[0].pitch).toBe(65);
     expect(r.Tinsel[0].pitch).toBe(72);
   });
   it('test_unnamed', () => {
@@ -80,11 +78,70 @@ describe('allocate', () => {
 
   it('matches German and abbreviated names; first of duplicate parts wins', () => {
     const r = allocate(song([tr('Sopran', [72]), tr('Alt', [65]), tr('Tenor', [60]), tr('Bass', [50])]));
-    expect([r.Tinsel[0].pitch, r.Juniper[0].pitch, r.Quill[0].pitch, r.Boulder[0].pitch]).toEqual([72, 65, 60, 50]);
+    expect([r.Tinsel[0].pitch, r.Wren[0].pitch, r.Marguerite[0].pitch, r.Boulder[0].pitch]).toEqual([72, 65, 60, 50]);
     const a = allocate(song([tr('B.', [50]), tr('T.', [60]), tr('A.', [65]), tr('S.', [72])]));
-    expect([a.Tinsel[0].pitch, a.Juniper[0].pitch, a.Quill[0].pitch, a.Boulder[0].pitch]).toEqual([72, 65, 60, 50]);
+    expect([a.Tinsel[0].pitch, a.Wren[0].pitch, a.Marguerite[0].pitch, a.Boulder[0].pitch]).toEqual([72, 65, 60, 50]);
     const d = allocate(song([tr('Soprano 1', [72]), tr('Soprano 2', [64]), tr('Alto', [65])]));
     expect(d.Tinsel.map((x) => x.pitch)).toEqual([72]);
-    expect(d.Juniper.map((x) => x.pitch)).toEqual([65]);
+    expect(d.Clementine.map((x) => x.pitch)).toEqual([64]);
+    expect(d.Wren.map((x) => x.pitch)).toEqual([65]);
+  });
+});
+
+describe('eight-part', () => {
+  // C - G - C, one note per beat
+  const satb = () => song([tr('S', [72, 74, 76]), tr('A', [67, 67, 67]), tr('T', [64, 59, 60]), tr('B', [48, 55, 48])]);
+
+  it('8 named tracks go one per doll', () => {
+    const names = ['Soprano 1', 'Soprano 2', 'Alto 1', 'Alto 2', 'Tenor 1', 'Tenor 2', 'Bass 1', 'Bass 2'];
+    const dolls = ['Tinsel', 'Clementine', 'Wren', 'Juniper', 'Marguerite', 'Quill', 'Fennimore', 'Boulder'];
+    const pitches = [76, 72, 69, 65, 62, 57, 52, 45];
+    const r = allocate(song(names.map((nm, i) => tr(nm, [pitches[i]]))));
+    dolls.forEach((d, i) => expect(r[d].map((x) => x.pitch)).toEqual([pitches[i]]));
+  });
+
+  it('division spellings: S1, S 2, Soprano I/II, Sopran II, B2', () => {
+    for (const [one, two] of [['S1', 'S 2'], ['Soprano I', 'Soprano II'], ['Sopran I', 'Sopran II']]) {
+      const r = allocate(song([tr(two, [64]), tr(one, [72])]));
+      expect([r.Tinsel[0].pitch, r.Clementine[0].pitch]).toEqual([72, 64]);
+    }
+    const b = allocate(song([tr('B2', [45]), tr('B1', [52])]));
+    expect([b.Fennimore[0].pitch, b.Boulder[0].pitch]).toEqual([52, 45]);
+  });
+
+  it('downward split: upper doll sings the line, lower doll a chord tone below', () => {
+    const r = allocate(satb());
+    expect(r.Tinsel.map((x) => x.pitch)).toEqual([72, 74, 76]);
+    expect(r.Clementine.map((x) => x.pitch)).toEqual([67, 67, 67]);
+  });
+
+  it('upward split for bass: Boulder keeps the bass, Fennimore a chord tone above', () => {
+    const r = allocate(satb());
+    expect(r.Boulder.map((x) => x.pitch)).toEqual([48, 55, 48]);
+    expect(r.Fennimore.map((x) => x.pitch)).toEqual([52, 59, 55]);
+  });
+
+  it('every split note is a sounding chord tone, 3-9 semitones from the line, other pitch class', () => {
+    const s = satb();
+    const r = allocate(s);
+    const pcs = (i: number) => new Set(s.tracks.map((t) => t.notes[i].pitch % 12));
+    for (const [line, harm, dir] of [['Tinsel', 'Clementine', -1], ['Wren', 'Juniper', -1], ['Marguerite', 'Quill', -1], ['Boulder', 'Fennimore', 1]] as const) {
+      r[harm].forEach((h, i) => {
+        const l = r[line][i].pitch, gap = (h.pitch - l) * dir;
+        expect(pcs(i).has(h.pitch % 12)).toBe(true);
+        expect(h.pitch % 12).not.toBe(l % 12);
+        expect(gap >= 3 && gap <= 9).toBe(true);
+      });
+    }
+  });
+
+  it('split notes keep start, duration and phonemes', () => {
+    const r = allocate(satb());
+    r.Clementine.forEach((h, i) => expect([h.start, h.dur, h.phonemes]).toEqual([r.Tinsel[i].start, r.Tinsel[i].dur, r.Tinsel[i].phonemes]));
+  });
+
+  it('falls back to doubling when no other chord tone is in range', () => {
+    const r = allocate(song([tr('S', [72]), tr('A', []), tr('T', []), tr('B', [])]));
+    expect(r.Clementine.map((x) => x.pitch)).toEqual([72]);
   });
 });

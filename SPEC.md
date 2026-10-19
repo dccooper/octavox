@@ -139,7 +139,7 @@ All DSP is pure functions over `Float32Array`. Nothing reaches into Web Audio, s
 | Pitch | Rendering A4 with `AA` gives a measured f0 (autocorrelation) of 440 Hz ± 1% |
 | Formants | Rendering a sustained `AA`, `IY`, `UW` puts spectral peaks within ±10% of their F1/F2 table values |
 | MIDI parsing | A fixture `.mid` gives the expected notes, ticks→seconds, tracks, and lyric strings |
-| Allocation | A 4-track SATB fixture yields 8 doll note lists, with each part doubled per the table and every note inside its doll's range |
+| Allocation | A 4-track SATB fixture yields 8 doll note lists: each part split into two voices (the line plus a chord tone, `docs/features/eight-part.md`), 8-track MIDIs one per doll, every note inside its doll's range |
 | Mute | A muted doll's buffer is all zeros, or its gain is 0 in the mix |
 | Mouths | Every phoneme in the table maps to a glyph, and an unknown phoneme falls back to `AA` |
 | WAV | The encoded header is valid, and the sample count equals the mixdown length |
@@ -200,6 +200,7 @@ All DSP is pure functions over `Float32Array`. Nothing reaches into Web Audio, s
 | 2026-10-19 | Formant synthesis (Klatt-style) plus an optional lo-fi stage | Matches the chipspeech reference, gives direct control of pitch and vowel, needs no assets | LPC (needs encoded speech, pitch is awkward), neural (too human), firmware samples (unknown, legally off-limits) |
 | 2026-10-19 | Songs are SMF MIDI, one track per part, from public-domain sources (CPDL) | Universal format, no TE files needed | Extracting from firmware, a custom format |
 | 2026-10-19 | SATB doubled across 8 dolls in v1 | 22 songs can be reached soon; 8-part arrangements come later | Writing 8-part arrangements first |
+| 2026-10-19 | 8 parts: auto-split of SATB plus 8-track MIDI support | Every song gets 8 lines, including found 4-part MIDIs | Hand-written 8-part arrangements only |
 | 2026-10-19 | Phoneme strings in MIDI lyric events, with espeak-ng run offline | Keeps language handling out of the synth; all languages work on day one; avoids GPL linking | Plain-text lyrics with a built-in phonemizer |
 | 2026-10-19 | Web player only, run locally | No install, no WSL audio trouble, Web Audio covers everything needed | VST/CLAP plugin, native Rust app |
 | 2026-10-19 | Pre-render whole songs instead of synthesizing with an AudioWorklet | Mute/solo is a gain change, WAV export is trivial, no dropouts | AudioWorklet (only needed for live input) |

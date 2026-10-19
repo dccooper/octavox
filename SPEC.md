@@ -190,7 +190,7 @@ All DSP is pure functions over `Float32Array`. Nothing reaches into Web Audio, s
 | A3 | Rough phonemes are heard as words with vocoder-style voices | Familiar lyrics are recognizable | Mushy output, so transitions need more work |
 | A4 | espeak-ng handles SV, DE, and Latin well enough | Light manual fixes only | Heavy correction needed for every song |
 | A5 | Pre-rendering 8 voices is fast enough | Under about 5 s for a 3-minute song | Slower, so render in a Web Worker |
-| A6 | `.tfw` files are not encrypted | Readable structure | High entropy everywhere, so the brief says "stopped" |
+| A6 | ~~`.tfw` files are not encrypted~~ **Invalidated 2026-10-19**: encrypted payload, research stopped (see brief) | — | — |
 | A7 | Local, personal, open source, no TE assets or names | Repo stays clean | Any extracted file committed |
 
 ## Decision Log

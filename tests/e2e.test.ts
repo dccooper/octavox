@@ -12,8 +12,8 @@ function renderSong(file: string) {
   const song = parseMidi(new Uint8Array(readFileSync(new URL(`../songs/${file}`, import.meta.url))));
   const alloc = allocate(song);
   const t0 = performance.now();
-  const bufs = DOLLS.map((d) =>
-    renderVoice(alloc[d.name] ?? [], { sampleRate: SR, duration: song.duration + 0.5, lofi: true, formantScale: d.formantScale }),
+  const bufs = DOLLS.map((d, voice) =>
+    renderVoice(alloc[d.name] ?? [], { sampleRate: SR, duration: song.duration + 0.5, lofi: true, formantScale: d.formantScale, voice }),
   );
   const ms = performance.now() - t0;
   const mix = mixdown(bufs, bufs.map(() => 1));

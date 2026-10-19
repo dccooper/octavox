@@ -111,9 +111,9 @@ export function initUi(doc: Document): void {
     if (id !== loadId) return;
     const alloc = allocate(song);
     duration = song.duration;
-    const next = DOLLS.map((d) => {
+    const next = DOLLS.map((d, voice) => {
       const notes = alloc[d.name] ?? [];
-      const buffer = renderVoice(notes, { sampleRate: SR, duration, lofi: lofi.checked, formantScale: d.formantScale });
+      const buffer = renderVoice(notes, { sampleRate: SR, duration, lofi: lofi.checked, formantScale: d.formantScale, voice });
       const segs: Segment[] = [];
       const labels: Cell['labels'] = [];
       for (const n of notes) {

@@ -6,6 +6,7 @@ export interface VoiceOpts {
   duration: number;
   lofi: boolean;
   formantScale: number;
+  voice?: number; // doll index 0-7: fixed ensemble offsets (see ensemble())
 }
 
 const ATTACK = 0.02; // voicing only: noise and bursts start at full level
@@ -30,6 +31,18 @@ const AGC_TAU = 0.06; // seconds; adapts during settled vowels only
 const TP = 0.4; // glottal rise fraction
 const TN = 0.16; // glottal fall fraction
 const VIB_HZ = 5.5;
+// Phrasing: arc over each phrase, slight accent on long notes, breath before the next phrase.
+const PHRASE_GAP = 0.1; // a rest this long ends a phrase
+const PHRASE_LONG = 2; // ...as does a note this many times the median length
+const ARC_START = 0.85, ARC_PEAK = 1, ARC_PEAK_AT = 0.6, ARC_END = 0.8;
+const ACCENT = 0.12; // gain per octave of note length vs the median, clamped to +-1 octave
+const BREATH = 0.12;
+// Ensemble: fixed per-doll offsets so eight voices don't sound like one copied.
+const ENS_CENTS = [-4, 3, -2, 4, -3, 2, -5, 1];
+const ENS_DELAY = [0, 0.007, 0.003, 0.011, 0.005, 0.009, 0.002, 0.012];
+const ENS_VIB = [5.4, 5.7, 5.3, 5.6, 5.5, 5.8, 5.2, 5.65];
+const ANTIC = 0.04; // anticipatory coarticulation: last 40 ms of a vowel before a consonant...
+const ANTIC_DEPTH = 0.4; // ...moves F1-F3 this far toward it
 const VIB_CENTS = 30;
 const VIB_START = 0.6; // Choir reference: straight tone first, vibrato only on long notes
 const VIB_FADE = 0.5;
@@ -67,8 +80,42 @@ function setBand(centre: number, width: number, sr: number): void {
   bq[0] = b0; bq[1] = -b0; bq[2] = a1; bq[3] = a2; bq[4] = 1 / Math.sqrt(p / N);
 }
 
+/** Per note (in start order): phrase-arc x accent gain, and duration after the breath. */
+export function phraseShape(notes: Note[]): { gain: number; dur: number }[] {
+  const ns = [...notes].sort((a, b) => a.start - b.start);
+  if (ns.length === 0) return [];
+  const sorted = ns.map((n) => n.dur).sort((a, b) => a - b);
+  const median = sorted[Math.floor(sorted.length / 2)];
+  const out: { gain: number; dur: number }[] = [];
+  let first = 0;
+  ns.forEach((n, i) => {
+    const nx = ns[i + 1];
+    const gap = nx ? nx.start - (n.start + n.dur) : Infinity;
+    if (nx && gap < PHRASE_GAP && n.dur < PHRASE_LONG * median) return;
+    // phrase = ns[first..i]
+    const t0 = ns[first].start, span = n.start + n.dur - t0;
+    for (let k = first; k <= i; k++) {
+      const m = ns[k], p = (m.start + m.dur / 2 - t0) / span;
+      const arc = p < ARC_PEAK_AT ? ARC_START + (ARC_PEAK - ARC_START) * (p / ARC_PEAK_AT)
+        : ARC_PEAK + (ARC_END - ARC_PEAK) * ((p - ARC_PEAK_AT) / (1 - ARC_PEAK_AT));
+      const acc = 1 + ACCENT * Math.min(1, Math.max(-1, Math.log2(m.dur / median)));
+      out.push({ gain: arc * acc, dur: m.dur });
+    }
+    if (nx && gap < PHRASE_GAP) out[i].dur = Math.max(n.dur * 0.5, n.dur - BREATH);
+    first = i + 1;
+  });
+  return out;
+}
+
+/** Fixed per-doll offsets: pitch (cents), onset delay (s), vibrato rate (Hz). Neutral when undefined. */
+export function ensemble(voice: number | undefined): { cents: number; delay: number; vibHz: number } {
+  if (voice === undefined) return { cents: 0, delay: 0, vibHz: VIB_HZ };
+  const i = ((voice % 8) + 8) % 8;
+  return { cents: ENS_CENTS[i], delay: ENS_DELAY[i], vibHz: ENS_VIB[i] };
+}
+
 /** Shorten a note by ARTIC when the next note follows directly and starts with a consonant. */
-function articulate(notes: Note[]): Note[] {
+function articulate<T extends Note>(notes: T[]): T[] {
   const ns = [...notes].sort((a, b) => a.start - b.start);
   return ns.map((n, i) => {
     const nx = ns[i + 1];
@@ -86,6 +133,24 @@ export function formantsAt(spec: PhonemeSpec, ts: number, segLen: number, outF: 
   return outF;
 }
 
+/**
+ * Formant targets `ts` into segment `cur`: blend in from `prev` over BLEND, diphthong glide, and
+ * (vowel followed by a consonant `next` in the same note) a move toward `next` over the last ANTIC.
+ */
+export function formantTarget(prev: PhonemeSpec | null, cur: PhonemeSpec, next: PhonemeSpec | null, ts: number, segLen: number, outF: Float64Array = new Float64Array(4)): Float64Array {
+  formantsAt(cur, ts, segLen, outF);
+  if (prev) {
+    const a = Math.min(1, Math.max(0, ts / BLEND));
+    const pf = prev.glide ?? prev.f;
+    for (let k = 0; k < 4; k++) outF[k] = pf[k] + (outF[k] - pf[k]) * a;
+  }
+  if (next && cur.vowel && !next.vowel) {
+    const w = ANTIC_DEPTH * Math.min(1, Math.max(0, (ts - (segLen - ANTIC)) / ANTIC));
+    for (let k = 0; k < 3; k++) outF[k] += (next.f[k] - outF[k]) * w;
+  }
+  return outF;
+}
+
 function glottal(p: number): number {
   if (p < TP) return 0.5 * (1 - Math.cos((Math.PI * p) / TP));
   if (p < TP + TN) return Math.cos((Math.PI / 2) * ((p - TP) / TN));
@@ -100,7 +165,13 @@ export function renderVoice(notes: Note[], opts: VoiceOpts): Float32Array {
   const scale = opts.formantScale;
   let rng = 0x9e3779b9 | 0;
 
-  for (const note of articulate(notes)) {
+  const ens = ensemble(opts.voice);
+  const tune = Math.pow(2, ens.cents / 1200);
+  const shape = phraseShape(notes);
+  const shaped = [...notes].sort((a, b) => a.start - b.start)
+    .map((n, i) => ({ ...n, start: n.start + ens.delay, dur: shape[i].dur, gain: shape[i].gain }));
+
+  for (const note of articulate(shaped)) {
     const segs = segmentNote(note);
     if (segs.length === 0) continue;
     const specs = segs.map((s) => phoneme(s.code));
@@ -108,7 +179,7 @@ export function renderVoice(notes: Note[], opts: VoiceOpts): Float32Array {
     const i0 = Math.max(0, Math.floor(note.start * sr));
     const endT = note.start + note.dur;
     const i1 = Math.min(total, Math.ceil((endT + RELEASE) * sr));
-    const f0 = 440 * Math.pow(2, (note.pitch - 69) / 12);
+    const f0 = 440 * Math.pow(2, (note.pitch - 69) / 12) * tune;
 
     y1.fill(0);
     y2.fill(0);
@@ -134,11 +205,9 @@ export function renderVoice(notes: Note[], opts: VoiceOpts): Float32Array {
         const prev = seg === 0 ? cur : specs[seg - 1];
         const ts = t - segs[seg].start;
         const a = seg === 0 ? 1 : Math.min(1, Math.max(0, ts / BLEND));
-        // Diphthongs: current target moves to `glide`; a previous diphthong ends on its glide.
-        formantsAt(cur, ts, segs[seg].end - segs[seg].start, cf);
-        const pf = prev.glide ?? prev.f;
+        formantTarget(seg === 0 ? null : prev, cur, seg < nSeg - 1 ? specs[seg + 1] : null, ts, segs[seg].end - segs[seg].start, cf);
         for (let k = 0; k < 4; k++) {
-          let f = (pf[k] + (cf[k] - pf[k]) * a) * scale;
+          let f = cf[k] * scale;
           if (f > fmax) f = fmax;
           if (f < 50) f = 50;
           const bw = prev.bw[k] + (cur.bw[k] - prev.bw[k]) * a;
@@ -176,7 +245,7 @@ export function renderVoice(notes: Note[], opts: VoiceOpts): Float32Array {
         // vibrato
         const tn = t - note.start;
         const fade = Math.min(1, Math.max(0, (tn - VIB_START) / VIB_FADE));
-        const cents = VIB_CENTS * fade * Math.sin(2 * Math.PI * VIB_HZ * tn);
+        const cents = VIB_CENTS * fade * Math.sin(2 * Math.PI * ens.vibHz * tn);
         dphase = (cents === 0 ? f0 : f0 * Math.pow(2, cents / 1200)) / sr;
       }
 
@@ -207,7 +276,7 @@ export function renderVoice(notes: Note[], opts: VoiceOpts): Float32Array {
       p1 = y5;
       x += F5_GAIN * y5;
       if (adapt) ms += (x * x - ms) * agcA;
-      x *= Math.min(10, Math.max(0.1, VOICE_TARGET / Math.sqrt(ms + 1e-12))) * lvl;
+      x *= Math.min(10, Math.max(0.1, VOICE_TARGET / Math.sqrt(ms + 1e-12))) * lvl * note.gain; // phrase gain after the AGC
       // Frication / burst noise through the consonant's own band.
       if (noiseAmp > 0 || ny1 !== 0) {
         const yn = bq[0] * noise + bq[1] * nx2 - bq[2] * ny1 - bq[3] * ny2;

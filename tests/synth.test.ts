@@ -9,16 +9,29 @@ vi.mock('../src/phonemes', async (importOriginal) => {
   const mk = (f: [number, number, number, number]) => ({
     vowel: true, f, bw, voice: 1, noise: 0, dur: 0, mouth: 'O',
   });
+  const cons = (f: [number, number, number, number]) => ({
+    vowel: false, f, bw: [100, 120, 160, 250] as [number, number, number, number], voice: 0, noise: 1, dur: 0.08, mouth: '=',
+  });
   const table: Record<string, ReturnType<typeof mk>> = {
+    S: cons([300, 1400, 5000, 6000]),
+    SH: cons([300, 1800, 3000, 5500]),
     AA: mk([730, 1090, 2440, 3400]),
     IY: mk([270, 2290, 3010, 3500]),
     UW: mk([300, 870, 2240, 3400]),
   };
   return {
     phoneme: (code: string) => table[code] ?? table.AA,
-    segmentNote: (note: Note) => [
-      { code: note.phonemes[0] ?? 'AA', start: note.start, end: note.start + note.dur },
-    ],
+    segmentNote: (note: Note) => {
+      const c = note.phonemes[0] ?? 'AA';
+      if (note.phonemes.length === 2) {
+        const m = note.start + 0.08;
+        return [
+          { code: c, start: note.start, end: m },
+          { code: note.phonemes[1], start: m, end: note.start + note.dur },
+        ];
+      }
+      return [{ code: c, start: note.start, end: note.start + note.dur }];
+    },
   };
 });
 
@@ -178,5 +191,57 @@ describe('renderVoice', () => {
     renderVoice(notes, { ...base, duration: 22 });
     // 22 s * 8 voices ~ 1/8 of 3 min x 8: must be well under 5 s / 8
     expect(performance.now() - t0).toBeLessThan(1500);
+  });
+
+  it('vowel loudness: AA/IY/UW RMS within 6 dB at several pitches', () => {
+    for (const pitch of [45, 60, 69]) {
+      const r = ['AA', 'IY', 'UW'].map((c) => {
+        const y = renderVoice([vowel(c, pitch)], { ...base, duration: 1.2 });
+        let e = 0;
+        for (let i = 6000; i < 16000; i++) e += y[i] * y[i];
+        return Math.sqrt(e / 10000);
+      });
+      const db = 20 * Math.log10(Math.max(...r) / Math.min(...r));
+      expect(db, `pitch ${pitch}`).toBeLessThan(6);
+    }
+  });
+
+  it('fricatives: noise is audible and S sits higher than SH', () => {
+    const stats = (c: string) => {
+      const y = renderVoice([{ pitch: 60, start: 0, dur: 1, phonemes: [c, 'AA'] }], { ...base, duration: 1.2 });
+      let e = 0, d = 0;
+      for (let i = 100; i < 1600; i++) { e += y[i] * y[i]; d += (y[i] - y[i - 1]) ** 2; }
+      return { rms: Math.sqrt(e / 1500), hf: d / e };
+    };
+    const s = stats('S'), sh = stats('SH');
+    expect(s.rms).toBeGreaterThan(0.02);
+    expect(sh.rms).toBeGreaterThan(0.02);
+    expect(s.hf).toBeGreaterThan(1.2 * sh.hf);
+    expect(s.hf).toBeGreaterThan(0.8); // not low-passed by F1/F2
+  });
+
+  it('no click at a sustained legato note boundary or consonant-vowel boundary', () => {
+    const notes: Note[] = [
+      { pitch: 60, start: 0, dur: 0.5, phonemes: ['AA'] },
+      { pitch: 64, start: 0.5, dur: 0.5, phonemes: ['IY'] },
+      { pitch: 60, start: 1, dur: 0.5, phonemes: ['S', 'AA'] },
+    ];
+    const y = renderVoice(notes, { ...base, formantScale: 1.18, duration: 1.8 });
+    let m = 0;
+    // Frication noise itself is jagged sample to sample; check everything outside the S segment + blend.
+    for (let i = 1; i < y.length; i++) {
+      if (i > 1.0 * SR && i < 1.12 * SR) continue;
+      m = Math.max(m, Math.abs(y[i] - y[i - 1]));
+    }
+    expect(m).toBeLessThan(0.3);
+  });
+
+  it('180 s single voice renders in under 0.6 s', () => {
+    const notes: Note[] = [];
+    for (let i = 0; i < 360; i++) notes.push({ pitch: 60 + (i % 12), start: i * 0.5, dur: 0.5, phonemes: ['S', 'AA'] });
+    renderVoice(notes.slice(0, 10), { ...base, duration: 5 }); // warm up
+    const t0 = performance.now();
+    renderVoice(notes, { ...base, duration: 180 });
+    expect(performance.now() - t0).toBeLessThan(600);
   });
 });

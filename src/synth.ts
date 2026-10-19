@@ -8,15 +8,21 @@ export interface VoiceOpts {
   formantScale: number;
 }
 
-const ATTACK = 0.02;
+const ATTACK = 0.02; // voicing only: noise and bursts start at full level
 const RELEASE = 0.05;
 const BLEND = 0.03;
+const STOP_BLEND = 0.005; // amplitude blend into/out of stops, so closures are really silent
+const BURST = 0.008;
+const BURST_GAIN = 2;
+const RELEASE_FRIC = 0.5; // frication level after the burst, relative to the stop's noise
+const VOICE_BAR = 0.1; // voiced-stop closure level
+const ASP = 0.03; // aspiration (voice onset time) after voiceless stops
+const ASP_LEVEL = 0.35;
 const BLOCK = 16; // samples between resonator coefficient updates
 const GAIN = 0.12;
-const NOISE_GAIN = 0.9; // target noise RMS scale after band normalisation
+const NOISE_GAIN = 0.9; // noise RMS after band normalisation
 const VOICE_TARGET = 1.6; // vowel output RMS (pre-GAIN) the voice AGC converges to
-const AGC_TAU = 0.06; // seconds
-const NF = 128; // analysis points for loudness normalisation
+const AGC_TAU = 0.06; // seconds; adapts during settled vowels only
 const TP = 0.4; // glottal rise fraction
 const TN = 0.16; // glottal fall fraction
 const VIB_HZ = 5.5;
@@ -30,48 +36,25 @@ const rb = new Float64Array(4);
 const rcc = new Float64Array(4);
 const y1 = new Float64Array(4);
 const y2 = new Float64Array(4);
-const fNow = new Float64Array(4);
-const bwNow = new Float64Array(4);
-const ny1 = new Float64Array(2); // noise-path resonator state (F3, F4 only)
-const ny2 = new Float64Array(2);
 
-// Log-spaced analysis points used to equalise vowel loudness and noise band level.
-const AW = new Float64Array(NF);
-const AC1 = new Float64Array(NF);
-const AS1 = new Float64Array(NF);
-const AC2 = new Float64Array(NF);
-const AS2 = new Float64Array(NF);
-let analysisSr = 0;
-function initAnalysis(sr: number): void {
-  if (analysisSr === sr) return;
-  analysisSr = sr;
-  for (let j = 0; j < NF; j++) {
-    const f = Math.min(100 * Math.pow(100, j / (NF - 1)), 0.45 * sr);
-    const w = (2 * Math.PI * f) / sr;
-    AW[j] = f;
-    AC1[j] = Math.cos(w);
-    AS1[j] = Math.sin(w);
-    AC2[j] = Math.cos(2 * w);
-    AS2[j] = Math.sin(2 * w);
+// Frication band-pass (RBJ constant-peak biquad), scaled to unit output power for white noise.
+const bq = new Float64Array(5); // b0, b2 (b1 = 0), a1, a2, gain
+function setBand(centre: number, width: number, sr: number): void {
+  const fc = Math.min(centre, 0.45 * sr);
+  const w0 = (2 * Math.PI * fc) / sr;
+  const alpha = Math.sin(w0) / (2 * Math.max(0.3, fc / width));
+  const a0 = 1 + alpha;
+  const b0 = alpha / a0, a1 = (-2 * Math.cos(w0)) / a0, a2 = (1 - alpha) / a0;
+  // mean |H|^2 over 0..pi for white-noise power normalisation
+  let p = 0;
+  const N = 256;
+  for (let j = 0; j < N; j++) {
+    const w = (Math.PI * (j + 0.5)) / N;
+    const nr = b0 - b0 * Math.cos(2 * w), ni = b0 * Math.sin(2 * w);
+    const dr = 1 + a1 * Math.cos(w) + a2 * Math.cos(2 * w), di = -(a1 * Math.sin(w) + a2 * Math.sin(2 * w));
+    p += (nr * nr + ni * ni) / (dr * dr + di * di);
   }
-}
-let noisePow = 0;
-// Fills noisePow: mean power gain of the F3+F4 noise path (white-noise input).
-function analyse(): void {
-  let pn = 0;
-  let sw = 0;
-  for (let j = 0; j < NF; j++) {
-    let mn = 1;
-    for (let k = 2; k < 4; k++) {
-      const re = 1 - rb[k] * AC1[j] - rcc[k] * AC2[j];
-      const im = rb[k] * AS1[j] + rcc[k] * AS2[j];
-      const h = (rc[k] * rc[k]) / (re * re + im * im);
-      mn *= h;
-    }
-    pn += AW[j] * mn;
-    sw += AW[j];
-  }
-  noisePow = pn / sw;
+  bq[0] = b0; bq[1] = -b0; bq[2] = a1; bq[3] = a2; bq[4] = 1 / Math.sqrt(p / N);
 }
 
 function glottal(p: number): number {
@@ -85,7 +68,6 @@ export function renderVoice(notes: Note[], opts: VoiceOpts): Float32Array {
   const total = Math.round(opts.duration * sr);
   const out = new Float32Array(total);
   const fmax = 0.45 * sr;
-  initAnalysis(sr);
   const scale = opts.formantScale;
   let rng = 0x9e3779b9 | 0;
 
@@ -101,59 +83,66 @@ export function renderVoice(notes: Note[], opts: VoiceOpts): Float32Array {
 
     y1.fill(0);
     y2.fill(0);
-    ny1.fill(0);
-    ny2.fill(0);
+    let nx1 = 0, nx2 = 0, ny1 = 0, ny2 = 0;
     let phase = 0;
     let prevG = 0;
     let seg = 0;
-    let freq = f0;
+    let bandSeg = -1;
     let dphase = f0 / sr;
-    let noiseAmp = 0;
-    let voiceAmp = 1;
-    let lastSeg = -1;
-    let lvlNow = 1;
+    let voiceAmp = 1, noiseAmp = 0, aspAmp = 0, lvl = 1;
+    let adapt = false;
     let ms = VOICE_TARGET * VOICE_TARGET; // running mean-square of the voice branch
     const agcA = 1 / (AGC_TAU * sr);
-    let nGain = 0;
 
     for (let i = i0; i < i1; i++) {
       const t = i / sr;
       if ((i - i0) % BLOCK === 0) {
         while (seg < nSeg - 1 && t >= segs[seg].end) seg++;
         const cur = specs[seg];
-        const a = seg === 0 ? 1 : Math.min(1, Math.max(0, (t - segs[seg].start) / BLEND));
         const prev = seg === 0 ? cur : specs[seg - 1];
+        const ts = t - segs[seg].start;
+        const a = seg === 0 ? 1 : Math.min(1, Math.max(0, ts / BLEND));
         for (let k = 0; k < 4; k++) {
           let f = (prev.f[k] + (cur.f[k] - prev.f[k]) * a) * scale;
           if (f > fmax) f = fmax;
           if (f < 50) f = 50;
-          fNow[k] = f;
-          bwNow[k] = prev.bw[k] + (cur.bw[k] - prev.bw[k]) * a;
-          const r = Math.exp((-Math.PI * bwNow[k]) / sr);
+          const bw = prev.bw[k] + (cur.bw[k] - prev.bw[k]) * a;
+          const r = Math.exp((-Math.PI * bw) / sr);
           const c = -r * r;
           const b = 2 * r * Math.cos((2 * Math.PI * f) / sr);
           rcc[k] = c;
           rb[k] = b;
           rc[k] = 1 - b - c;
         }
-        voiceAmp = prev.voice + (cur.voice - prev.voice) * a;
-        noiseAmp = prev.noise + (cur.noise - prev.noise) * a;
-        // Steady segments reuse the previous analysis; transitions refresh every 4th block.
-        const blk = ((i - i0) / BLOCK) | 0;
-        if (prev.noise > 0 || cur.noise > 0) {
-          if (seg !== lastSeg || (a < 1 && blk % 4 === 0) || blk === 0) analyse();
+        // Amplitude targets for this segment, then a short or normal blend from the previous one.
+        const stopy = cur.closure !== undefined || prev.closure !== undefined;
+        const aa = seg === 0 ? 1 : Math.min(1, Math.max(0, ts / (stopy ? STOP_BLEND : BLEND)));
+        let vT = cur.voice, nT = cur.noise, lT = cur.vowel ? 1 : cur.level ?? 0.5, asT = 0;
+        if (cur.closure !== undefined) {
+          const tc = cur.closure * (segs[seg].end - segs[seg].start);
+          if (ts < tc) { nT = 0; lT = VOICE_BAR; } // closure: silence or a quiet voice bar
+          else if (ts < tc + BURST) nT = cur.noise * BURST_GAIN;
+          else nT = cur.noise * RELEASE_FRIC;
+          if (ts < tc) vT = cur.voice; // voiceless stops have voice 0
         }
-        lastSeg = seg;
-        // Vowels are level-matched; voiced consonants sit 6 dB lower.
-        const lvl = (prev.vowel ? 1 : 0.5) + ((cur.vowel ? 1 : 0.5) - (prev.vowel ? 1 : 0.5)) * a;
-        lvlNow = lvl;
-        nGain = Math.min(1e3, 1 / Math.sqrt(noisePow + 1e-12)) * noiseAmp * NOISE_GAIN;
+        if (prev.aspirated && ts < ASP) { vT = 0; asT = ASP_LEVEL; } // voice onset delayed
+        const pv = prev.vowel ? 1 : prev.level ?? 0.5;
+        voiceAmp = seg === 0 || cur.closure !== undefined || (prev.aspirated && ts < ASP + STOP_BLEND) ? vT : prev.voice + (vT - prev.voice) * aa;
+        noiseAmp = seg === 0 || cur.closure !== undefined ? nT : prev.noise + (nT - prev.noise) * aa;
+        lvl = cur.closure !== undefined ? lT : pv + (lT - pv) * aa;
+        aspAmp = asT;
+        adapt = cur.vowel && a >= 1 && asT === 0; // AGC only learns from settled vowels
+        if (seg !== bandSeg) {
+          const src = cur.noise > 0 ? cur : prev;
+          const band = src.band ?? [(src.f[2] + src.f[3]) / 2, Math.max(500, src.f[3] - src.f[2])];
+          setBand(band[0] * scale, band[1] * scale, sr);
+          bandSeg = seg;
+        }
         // vibrato
         const tn = t - note.start;
         const fade = Math.min(1, Math.max(0, (tn - VIB_START) / VIB_FADE));
         const cents = VIB_CENTS * fade * Math.sin(2 * Math.PI * VIB_HZ * tn);
-        freq = cents === 0 ? f0 : f0 * Math.pow(2, cents / 1200);
-        dphase = freq / sr;
+        dphase = (cents === 0 ? f0 : f0 * Math.pow(2, cents / 1200)) / sr;
       }
 
       phase += dphase;
@@ -167,28 +156,26 @@ export function renderVoice(notes: Note[], opts: VoiceOpts): Float32Array {
       rng ^= rng << 5;
       const noise = rng / 2147483648;
 
-      let x = voiceAmp * dg;
+      const tn = t - note.start;
+      const attack = tn < ATTACK ? Math.max(0, tn) / ATTACK : 1;
+      // Voice (and aspiration) through the formant cascade.
+      let x = voiceAmp * dg * attack + aspAmp * noise;
       for (let k = 0; k < 4; k++) {
         const y = rc[k] * x + rb[k] * y1[k] + rcc[k] * y2[k];
         y2[k] = y1[k];
         y1[k] = y;
         x = y;
       }
-      ms += (x * x - ms) * agcA;
-      x *= Math.min(10, Math.max(0.1, VOICE_TARGET / Math.sqrt(ms + 1e-12))) * lvlNow;
-      // Frication noise excites only the upper formants (F3, F4), so S sits above SH.
-      let xn = noise;
-      for (let k = 0; k < 2; k++) {
-        const y = rc[k + 2] * xn + rb[k + 2] * ny1[k] + rcc[k + 2] * ny2[k];
-        ny2[k] = ny1[k];
-        ny1[k] = y;
-        xn = y;
+      if (adapt) ms += (x * x - ms) * agcA;
+      x *= Math.min(10, Math.max(0.1, VOICE_TARGET / Math.sqrt(ms + 1e-12))) * lvl;
+      // Frication / burst noise through the consonant's own band.
+      if (noiseAmp > 0 || ny1 !== 0) {
+        const yn = bq[0] * noise + bq[1] * nx2 - bq[2] * ny1 - bq[3] * ny2;
+        nx2 = nx1; nx1 = noise; ny2 = ny1; ny1 = yn;
+        x += yn * bq[4] * noiseAmp * NOISE_GAIN;
       }
-      x += xn * nGain;
 
-      const tn = t - note.start;
-      let env = tn < ATTACK ? Math.max(0, tn) / ATTACK : 1;
-      if (t > endT) env = Math.min(env, Math.max(0, 1 - (t - endT) / RELEASE));
+      const env = t > endT ? Math.max(0, 1 - (t - endT) / RELEASE) : 1;
       out[i] += x * env * GAIN;
     }
   }
@@ -197,7 +184,7 @@ export function renderVoice(notes: Note[], opts: VoiceOpts): Float32Array {
     let v = Math.tanh(out[i]);
     if (opts.lofi) {
       if (i & 1) v = out[i - 1];
-      else v = Math.round(v * 32) / 32;
+      else v = Math.round(v * 128) / 128; // 8-bit
     }
     out[i] = v;
   }

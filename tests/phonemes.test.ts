@@ -32,7 +32,7 @@ describe('phonemes', () => {
   });
   it('durations and noise', () => {
     for (const c of 'S SH F TH HH Z V ZH DH CH JH'.split(' ')) expect(PHONEMES[c].dur).toBe(0.08);
-    for (const c of 'P B T D K G'.split(' ')) expect(PHONEMES[c].dur).toBe(0.05);
+    for (const c of 'P B T D K G'.split(' ')) expect(PHONEMES[c].dur).toBe(0.07);
     expect(PHONEMES.M.dur).toBe(0.06);
     expect(PHONEMES.S.noise).toBe(1);
     expect(PHONEMES.S.voice).toBe(0);
@@ -66,17 +66,17 @@ describe('phonemes', () => {
     const s = segmentNote({ pitch: 60, start: 0, dur: 1, phonemes: ['S', 'T'] });
     expect(s.map((x) => x.code)).toEqual(['S', 'T', 'AA']);
     expect(s[0].end).toBeCloseTo(0.08);
-    expect(s[1].end).toBeCloseTo(0.13);
-    expect(s[2].start).toBeCloseTo(0.13);
+    expect(s[1].end).toBeCloseTo(0.15);
+    expect(s[2].start).toBeCloseTo(0.15);
     expect(s[2].end).toBe(1);
   });
   it('inner consonants and trailing', () => {
     const s = segmentNote({ pitch: 60, start: 0, dur: 1, phonemes: ['AA', 'N', 'IY', 'T'] });
     expect(s.map((x) => x.code)).toEqual(['AA', 'N', 'IY', 'T']);
     expect(s[1].end - s[1].start).toBeCloseTo(0.06);
-    expect(s[0].end - s[0].start).toBeCloseTo((1 - 0.11) / 2);
+    expect(s[0].end - s[0].start).toBeCloseTo((1 - 0.13) / 2);
     expect(s[3].end).toBe(1);
-    expect(s[3].end - s[3].start).toBeCloseTo(0.05);
+    expect(s[3].end - s[3].start).toBeCloseTo(0.07);
   });
   it('mouthFor unknown code', () => {
     expect(mouthFor('QQ')).toBe('O');

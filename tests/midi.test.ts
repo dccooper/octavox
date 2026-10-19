@@ -149,4 +149,17 @@ describe('midi', () => {
     expect(s.tracks[0].name).toBe('Bass');
     expect(s.tracks[0].notes[0].dur).toBe(r6(1 / 960));
   });
+
+  it('uses first non-empty track name and a 50k-event file parses fast with many tempos', () => {
+    const f = file(0, 480, [[0, 0xff, 3, 0, 0, 0xff, 3, 7, ...ascii('Soprano'), 0, 0x90, 60, 90, 1, 0x80, 60, 0, ...EOT]]);
+    expect(parseMidi(f).tracks[0].name).toBe('Soprano');
+    const ev: number[] = [];
+    for (let i = 0; i < 5000; i++) ev.push(...tempo(1, 500000 + i));
+    for (let i = 0; i < 25000; i++) ev.push(0, 0x90, 60 + (i % 20), 90, 1, 0x80, 60 + (i % 20), 0);
+    const big = file(1, 480, [[...ev, ...EOT]]);
+    const t0 = Date.now();
+    const s = parseMidi(big);
+    expect(Date.now() - t0).toBeLessThan(200);
+    expect(s.tracks[0].notes).toHaveLength(25000);
+  });
 });

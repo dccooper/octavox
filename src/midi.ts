@@ -55,7 +55,7 @@ function parseTrack(d: Uint8Array, start: number, end: number, tempos: { tick: n
       p += len;
       if (type === 0x2f) break;
       if (type === 0x51 && len === 3) tempos.push({ tick, us: (body[0] << 16) | (body[1] << 8) | body[2] });
-      else if (type === 0x03 && !named) { out.name = decodeText(body); named = true; }
+      else if (type === 0x03 && !named) { out.name = decodeText(body); named = out.name.trim() !== ''; }
       else if (type === 0x05) out.lyrics.push({ tick, text: decodeText(body) });
       continue;
     }
@@ -131,8 +131,13 @@ export function parseMidi(data: Uint8Array): Song {
     else segs.push({ tick: t.tick, sec, us: t.us });
   }
   const toSec = (tick: number) => {
-    let s = segs[0];
-    for (const g of segs) { if (g.tick <= tick) s = g; else break; }
+    let lo = 0;
+    let hi = segs.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (segs[mid].tick <= tick) lo = mid; else hi = mid - 1;
+    }
+    const s = segs[lo];
     return (s.sec + ((tick - s.tick) * s.us) / (div * 1e6));
   };
 

@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { parseMidi, writeMidi } from '../src/midi';
-import type { Song } from '../src/types';
+import type { Note, Song } from '../src/types';
 
 const VOWELS = new Set(['AA', 'AE', 'AH', 'AO', 'AW', 'AY', 'EH', 'ER', 'EY', 'IH', 'IY', 'OW', 'OY', 'UH', 'UW', 'UE', 'OE']);
 
@@ -21,7 +21,7 @@ const IPA: Record<string, string[]> = {
   m: ['M'], n: ['N'], ŋ: ['NG'], l: ['L'], ɫ: ['L'],
   r: ['R'], ɾ: ['R'], ɹ: ['R'], ʁ: ['R'], ʀ: ['R'], j: ['Y'], w: ['W'],
 };
-const SKIP = new Set(['ˈ', 'ˌ', 'ː', 'ˑ', '͡', '͜', '.', ' ', '-', '_', '‿', '|', '\n', '\r', 'ʔ']);
+const SKIP = new Set(['ˈ', 'ˌ', 'ː', 'ˑ', '͡', '͜', '.', ' ', '-', '_', '‿', '|', '\n', '\r', 'ʔ', '?', 'ʰ']);
 const MAXLEN = Math.max(...Object.keys(IPA).map((k) => k.length));
 
 export function ipaToCodes(ipa: string): string[] {
@@ -86,6 +86,7 @@ export function applyLyrics(song: Song, lyricsText: string, phonemizeWordFn: (w:
     duration: song.duration,
     tracks: song.tracks.map((t) => ({ name: t.name, notes: t.notes.map((n) => ({ ...n, phonemes: [...n.phonemes] })) })),
   };
+  const given = new Set<number>();
   lyricsText.replace(/^\uFEFF/, '').normalize('NFC').split(/\r?\n/).forEach((raw, ln) => {
     const line = raw.trim();
     if (!line || line.startsWith('#')) return;
@@ -93,6 +94,7 @@ export function applyLyrics(song: Song, lyricsText: string, phonemizeWordFn: (w:
     if (!m) throw new Error(`lyrics line ${ln + 1}: expected 'S|A|T|B: words'`);
     const ti = PARTS.indexOf(m[1].toUpperCase());
     const track = out.tracks[ti];
+    given.add(ti);
     if (!track) throw new Error(`lyrics line ${ln + 1}: song has no track for part ${m[1].toUpperCase()}`);
     const sorted = [...track.notes].sort((a, b) => a.start - b.start || b.pitch - a.pitch);
     // Notes sharing a start time (chord within one part) form one slot and share a syllable.
@@ -117,10 +119,35 @@ export function applyLyrics(song: Song, lyricsText: string, phonemizeWordFn: (w:
     }
     if (sylls.length > notes.length) {
       process.stderr.write(`phonemize: part ${m[1].toUpperCase()} has ${sylls.length} syllables but ${notes.length} notes; extra dropped\n`);
+    } else if (sylls.length < notes.length) {
+      process.stderr.write(`phonemize: part ${m[1].toUpperCase()} has ${sylls.length} syllables but ${notes.length} notes; last notes unsung\n`);
     }
     sylls.slice(0, notes.length).forEach((s, i) => { for (const n of notes[i]) n.phonemes = [...s]; });
   });
+  if (given.has(0)) out.tracks.forEach((t, i) => { if (i > 0 && !given.has(i)) followSoprano(out.tracks[0].notes, t.notes); });
   return out;
+}
+
+/**
+ * Parts without a lyrics line sing the syllable of the soprano note sounding at each note start
+ * (the last soprano note started, inside a soprano rest). A second note within the same soprano
+ * note continues the previous vowel. ponytail: homophonic songs only; imitative parts get wrong words.
+ */
+function followSoprano(sop: Note[], notes: Note[]): void {
+  const s = [...sop].sort((a, b) => a.start - b.start);
+  let prevIdx = -1;
+  let prev: string[] = [];
+  for (const n of [...notes].sort((a, b) => a.start - b.start)) {
+    let idx = -1;
+    for (let k = 0; k < s.length && s[k].start <= n.start + 1e-6; k++) idx = k;
+    if (idx < 0) idx = 0;
+    if (idx === prevIdx) {
+      const v = [...prev].reverse().find((p) => VOWELS.has(p));
+      n.phonemes = [v ?? 'AA'];
+    } else n.phonemes = [...(s[idx]?.phonemes ?? [])];
+    prevIdx = idx;
+    prev = n.phonemes;
+  }
 }
 
 function main(): void {

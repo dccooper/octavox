@@ -177,3 +177,27 @@ describe('cli', () => {
     expect(out.tracks[0].notes.map((n) => n.phonemes.join(' '))).toEqual(['S AY', 'L AH N T', 'N AY T']);
   }, 60000);
 });
+
+describe('lyrics follow the soprano', () => {
+  const sp = (pitch: number, start: number, dur = 1) => ({ pitch, start, dur, phonemes: [] as string[] });
+  const fake = (w: string) => ({ si: ['S', 'IY'], la: ['L', 'AA'], mo: ['M', 'OW'] } as Record<string, string[]>)[w] ?? ['AA'];
+  const four = (alto: ReturnType<typeof sp>[]): Song => ({ duration: 3, tracks: [
+    { name: 'Soprano', notes: [sp(72, 0), sp(71, 1), sp(72, 2)] }, { name: 'Alto', notes: alto },
+    { name: 'Tenor', notes: [sp(60, 0, 3)] }, { name: 'Bass', notes: [] },
+  ] });
+  it('parts without a line take the soprano syllable at each note start; a second note in one soprano note continues the vowel', () => {
+    const r = applyLyrics(four([sp(64, 0), sp(62, 0.5, 0.5), sp(64, 1), sp(65, 2)]), 'S: si la mo', fake);
+    expect(r.tracks[1].notes.map((x) => x.phonemes)).toEqual([['S', 'IY'], ['IY'], ['L', 'AA'], ['M', 'OW']]);
+    expect(r.tracks[2].notes.map((x) => x.phonemes)).toEqual([['S', 'IY']]);
+  });
+  it('a part with its own line keeps it', () => {
+    const r = applyLyrics(four([sp(64, 0), sp(64, 1), sp(65, 2)]), 'S: si la mo\nA: mo mo mo', fake);
+    expect(r.tracks[1].notes.map((x) => x.phonemes)).toEqual([['M', 'OW'], ['M', 'OW'], ['M', 'OW']]);
+  });
+});
+
+describe('ipaToCodes skips marks', () => {
+  it('aspiration and glottal-stop marks are dropped silently', () => {
+    expect(ipaToCodes('pʰa?a')).toEqual(['P', 'AA', 'AA']);
+  });
+});

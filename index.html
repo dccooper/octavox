@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Octavox</title>
+<style>
+  body { background: #111; color: #ddd; font-family: monospace; margin: 1rem; }
+  #controls { margin-bottom: 1rem; display: flex; gap: 1rem; align-items: center; }
+  #grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+  .doll { cursor: pointer; user-select: none; }
+  .doll pre { margin: 0; min-height: 7em; }
+  .doll.muted { opacity: 0.5; }
+  .doll.solo { color: #8f8; }
+  .syl { color: #fc6; min-height: 1.2em; }
+  select, button { background: #222; color: #ddd; border: 1px solid #555; font-family: monospace; }
+</style>
+</head>
+<body>
+<div id="controls">
+  <select id="song">
+    <option value="silent-night.mid">Silent Night (EN)</option>
+    <option value="o-tannenbaum.mid">O Tannenbaum (DE)</option>
+    <option value="helan-gar.mid">Helan går (SV)</option>
+  </select>
+  <button id="play">Play</button>
+  <label><input type="checkbox" id="lofi" checked> lo-fi</label>
+  <button id="wav">Render WAV</button>
+  <span id="status"></span>
+</div>
+<div id="grid"></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

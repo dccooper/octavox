@@ -1,0 +1,183 @@
+import { parseMidi } from './midi';
+import { allocate, DOLLS } from './choir';
+import { renderVoice } from './synth';
+import { mixdown, encodeWav } from './wav';
+import { drawDoll } from './art';
+import { segmentAt, gainsFor } from './player';
+import { segmentNote, mouthFor } from './phonemes';
+import type { Segment } from './types';
+
+const SR = 22050;
+
+interface Cell {
+  name: string;
+  root: HTMLElement;
+  pre: HTMLPreElement;
+  syl: HTMLElement;
+  buffer: Float32Array;
+  segs: Segment[];
+  labels: { start: number; end: number; text: string }[];
+  gain?: GainNode;
+  src?: AudioBufferSourceNode;
+}
+
+export function initUi(doc: Document): void {
+  const $ = <T extends HTMLElement>(id: string) => doc.getElementById(id) as T;
+  const grid = $('grid');
+  const sel = $<HTMLSelectElement>('song');
+  const playBtn = $<HTMLButtonElement>('play');
+  const lofi = $<HTMLInputElement>('lofi');
+  const wavBtn = $<HTMLButtonElement>('wav');
+  const status = $('status');
+
+  const muted = new Set<string>();
+  let solo: string | null = null;
+  let cells: Cell[] = [];
+  let duration = 0;
+  let ctx: AudioContext | null = null;
+  let playing = false;
+  let startTime = 0;
+  let offset = 0;
+  let raf = 0;
+  let loadId = 0;
+
+  const names = () => cells.map((c) => c.name);
+  const gains = () => gainsFor(names(), muted, solo);
+
+  function applyGains(): void {
+    const g = gains();
+    cells.forEach((c, i) => {
+      if (c.gain) c.gain.gain.value = g[i];
+      c.root.classList.toggle('muted', g[i] === 0);
+      c.root.classList.toggle('solo', solo === c.name);
+    });
+  }
+
+  function draw(c: Cell, mouth: string, syl: string): void {
+    const off = gains()[cells.indexOf(c)] === 0;
+    c.pre.textContent = drawDoll(c.name, off ? ' ' : mouth, off);
+    c.syl.textContent = syl;
+  }
+
+  function buildGrid(): void {
+    grid.textContent = '';
+    cells = DOLLS.map((d) => {
+      const root = doc.createElement('div');
+      root.className = 'doll';
+      const pre = doc.createElement('pre');
+      const info = doc.createElement('div');
+      info.textContent = `${d.name} - ${d.voice}`;
+      const syl = doc.createElement('div');
+      syl.className = 'syl';
+      root.append(pre, info, syl);
+      const cell: Cell = { name: d.name, root, pre, syl, buffer: new Float32Array(0), segs: [], labels: [] };
+      root.addEventListener('click', (e) => {
+        if (e.shiftKey) solo = solo === d.name ? null : d.name;
+        else if (muted.has(d.name)) muted.delete(d.name);
+        else muted.add(d.name);
+        applyGains();
+        draw(cell, '.', '');
+      });
+      grid.append(root);
+      return cell;
+    });
+  }
+
+  async function load(): Promise<void> {
+    const id = ++loadId;
+    stop(true);
+    status.textContent = 'rendering…';
+    const t0 = performance.now();
+    const res = await fetch(`/${sel.value}`);
+    const song = parseMidi(new Uint8Array(await res.arrayBuffer()));
+    const alloc = allocate(song);
+    duration = song.duration;
+    const next = DOLLS.map((d) => {
+      const notes = alloc[d.name] ?? [];
+      const buffer = renderVoice(notes, { sampleRate: SR, duration, lofi: lofi.checked, formantScale: d.formantScale });
+      const segs: Segment[] = [];
+      const labels: Cell['labels'] = [];
+      for (const n of notes) {
+        segs.push(...segmentNote(n));
+        labels.push({ start: n.start, end: n.start + n.dur, text: n.phonemes.join(' ') });
+      }
+      return { buffer, segs, labels };
+    });
+    if (id !== loadId) return;
+    cells.forEach((c, i) => Object.assign(c, next[i]));
+    const ms = Math.round(performance.now() - t0);
+    console.info(`render ${ms} ms`);
+    status.textContent = `rendered in ${ms} ms`;
+    cells.forEach((c) => draw(c, '.', ''));
+    applyGains();
+  }
+
+  function stop(reset: boolean): void {
+    cancelAnimationFrame(raf);
+    for (const c of cells) {
+      try { c.src?.stop(); } catch { /* already stopped */ }
+      c.src = undefined;
+    }
+    if (playing && ctx && !reset) offset = Math.min(duration, ctx.currentTime - startTime);
+    if (reset) offset = 0;
+    playing = false;
+    playBtn.textContent = 'Play';
+  }
+
+  function tick(): void {
+    if (!playing || !ctx) return;
+    const t = ctx.currentTime - startTime;
+    if (t >= duration) {
+      stop(true);
+      cells.forEach((c) => draw(c, '.', ''));
+      return;
+    }
+    for (const c of cells) {
+      const seg = segmentAt(c.segs, t);
+      const lab = c.labels.find((l) => t >= l.start && t < l.end);
+      draw(c, mouthFor(seg?.code ?? null), lab?.text ?? '');
+    }
+    raf = requestAnimationFrame(tick);
+  }
+
+  async function play(): Promise<void> {
+    if (!ctx) ctx = new AudioContext(); // created on user click (autoplay policy)
+    await ctx.resume();
+    const g = gains();
+    cells.forEach((c, i) => {
+      const buf = ctx!.createBuffer(1, Math.max(1, c.buffer.length), SR);
+      buf.copyToChannel(c.buffer as Float32Array<ArrayBuffer>, 0);
+      const src = ctx!.createBufferSource();
+      src.buffer = buf;
+      const gain = ctx!.createGain();
+      gain.gain.value = g[i];
+      src.connect(gain).connect(ctx!.destination);
+      src.start(0, offset);
+      c.src = src;
+      c.gain = gain;
+    });
+    startTime = ctx.currentTime - offset;
+    playing = true;
+    playBtn.textContent = 'Pause';
+    raf = requestAnimationFrame(tick);
+  }
+
+  playBtn.addEventListener('click', () => {
+    if (playing) stop(false);
+    else void play();
+  });
+  sel.addEventListener('change', () => void load());
+  lofi.addEventListener('change', () => void load());
+  wavBtn.addEventListener('click', () => {
+    const mix = mixdown(cells.map((c) => c.buffer), gains());
+    const blob = new Blob([encodeWav(mix, SR) as Uint8Array<ArrayBuffer>], { type: 'audio/wav' });
+    const a = doc.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = sel.value.replace(/\.mid$/, '') + '.wav';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  buildGrid();
+  void load();
+}

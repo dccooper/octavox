@@ -76,4 +76,14 @@ describe('allocate', () => {
     expect(r.Tinsel[0].pitch).toBe(72);
     expect(r.Wren[0].pitch).toBe(65);
   });
+
+  it('matches German and abbreviated names; first of duplicate parts wins', () => {
+    const r = allocate(song([tr('Sopran', [72]), tr('Alt', [65]), tr('Tenor', [60]), tr('Bass', [50])]));
+    expect([r.Tinsel[0].pitch, r.Juniper[0].pitch, r.Quill[0].pitch, r.Boulder[0].pitch]).toEqual([72, 65, 60, 50]);
+    const a = allocate(song([tr('B.', [50]), tr('T.', [60]), tr('A.', [65]), tr('S.', [72])]));
+    expect([a.Tinsel[0].pitch, a.Juniper[0].pitch, a.Quill[0].pitch, a.Boulder[0].pitch]).toEqual([72, 65, 60, 50]);
+    const d = allocate(song([tr('Soprano 1', [72]), tr('Soprano 2', [64]), tr('Alto', [65])]));
+    expect(d.Tinsel.map((x) => x.pitch)).toEqual([72]);
+    expect(d.Juniper.map((x) => x.pitch)).toEqual([65]);
+  });
 });

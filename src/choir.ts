@@ -26,11 +26,22 @@ export function foldIntoRange(pitch: number, low: number, high: number): number 
 }
 
 const ORDER: Part[] = ['S', 'A', 'T', 'B'];
-const WORDS: [string, Part][] = [['soprano', 'S'], ['alto', 'A'], ['tenor', 'T'], ['bass', 'B']];
+const WORDS: [string[], Part][] = [
+  [['soprano', 'sopran', 'soprani', 'discant', 'descant'], 'S'],
+  [['alto', 'alt', 'altus', 'contralto'], 'A'],
+  [['tenor', 'tenore', 'tenori'], 'T'],
+  [['bass', 'basso', 'bassus', 'bas', 'baß', 'bassi'], 'B'],
+];
 
+/** Match English/German/abbreviated voice names ('Soprano 1', 'Sopran', 'Alt', 'S.', 'Ten.'). */
 function partOfName(name: string): Part | null {
-  const n = name.trim().toLowerCase();
-  for (const [w, p] of WORDS) if (n.includes(w) || n === p.toLowerCase()) return p;
+  const words = name.toLowerCase().match(/[a-zäöüß]+/g) ?? [];
+  // whole name is a single abbreviation or voice word: any prefix of a voice word (>= 1 letter)
+  if (words.length === 1) {
+    const w = words[0];
+    for (const [kw, p] of WORDS) if (kw.some((k) => k.startsWith(w) && (w.length > 1 || k === kw[0]))) return p;
+  }
+  for (const w of words) for (const [kw, p] of WORDS) if (kw.includes(w) || (w.length > 4 && kw.some((k) => k.length > 4 && w.startsWith(k)))) return p;
   return null;
 }
 
@@ -40,7 +51,7 @@ export function allocate(song: Song): Record<string, Note[]> {
   if (named.some((p) => p !== null)) {
     song.tracks.forEach((t, i) => {
       const p = named[i];
-      if (p && !byPart[p]) byPart[p] = t.notes;
+      if (p && !byPart[p] && t.notes.length > 0) byPart[p] = t.notes;
     });
   } else {
     song.tracks.filter((t) => t.notes.length > 0).slice(0, 4).forEach((t, i) => {

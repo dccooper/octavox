@@ -190,11 +190,12 @@ describe('diphthongs', () => {
     expect(late).toBeLessThanOrEqual(early - 150);
   });
 
-  it('formantsAt: glide starts at 35% of the vowel and lasts <= 0.2 s (<= 40% of a short vowel)', () => {
+  it('formantsAt: glide starts at 35% of the vowel, lasts <= 0.2 s (<= 40% of a short vowel), goes 75% of the way', () => {
     const ay = phoneme('AY');
+    const at = (frac: number) => ay.f[1] + frac * (ay.glide![1] - ay.f[1]);
     expect(formantsAt(ay, 0.3, 1)[1]).toBe(ay.f[1]);
-    expect(formantsAt(ay, 0.55, 1)[1]).toBe(ay.glide![1]);
-    expect(formantsAt(ay, 0.07 + 0.04, 0.2)[1]).toBeCloseTo((ay.f[1] + ay.glide![1]) / 2); // starts 0.07, lasts 0.08
+    expect(formantsAt(ay, 0.55, 1)[1]).toBeCloseTo(at(0.75)); // softened: Choir reference 2 kHz band
+    expect(formantsAt(ay, 0.07 + 0.04, 0.2)[1]).toBeCloseTo(at(0.375)); // starts 0.07, lasts 0.08
     expect(formantsAt(phoneme('AA'), 0.9, 1)[1]).toBe(phoneme('AA').f[1]);
   });
 

@@ -20,7 +20,7 @@ Tune Octavox's Silent Night towards a reference recording of teenage engineering
 | Reference observation | Change | Test |
 |---|---|---|
 | Nothing above ~5 kHz, and a clean background with no quantisation hiss | lofi = 4.4 kHz 8th-order low-pass + 260 Hz high-pass + 1.1 kHz −12 dB dip. Bit reduction and sample-and-hold removed. | band-limit test (>6 kHz ≤ −40 dB) |
-| Diagonal F2 glides of about 0.2 s inside "si-lent", "night", "ho-ly" | Diphthongs (AY, AW, EY, OW, OY) glide from 35% of the vowel | `diphthongs` tests, `formantsAt` |
+| Diagonal F2 glides of about 0.2 s inside "si-lent", "night", "ho-ly" | Diphthongs (AY, AW, EY, OW, OY) glide from 35% of the vowel, 75% of the way to the target (full depth overshot the 2 kHz band) | `diphthongs` tests, `formantsAt` |
 | Straight tone first; vibrato only on long notes, about 1 s in | Vibrato starts at 0.6 s and fades in over 0.5 s | `vibrato` tests |
 | Consonants are dark gaps with faint ticks, not hiss | Frication and aspiration noise lowered a further 12 dB | fricative test floor lowered to "present but faint" |
 | Short silences before consonant-onset syllables (detached singing) | Notes followed by a consonant-onset note end 40 ms early | `articulation gaps` tests |
@@ -33,11 +33,11 @@ Tune Octavox's Silent Night towards a reference recording of teenage engineering
 |---|---|---|---|
 | Energy above 5.5 kHz | −53 dB | −19 dB | −74 dB |
 | Level spread (10–90%) | 10.3 dB | 7.2 dB | 10.1 dB |
-| Band error, 160–5000 Hz (RMS) | — | ~6 dB | 2.9 dB (4.2 before F5) |
+| Band error, 160–5000 Hz (RMS) | — | ~6 dB | 2.3 dB (4.2 before F5, 2.9 before softer glides) |
 | 4 kHz band | −22.6 dB | — | −22.8 dB (−34.8 before F5) |
 
 ## Known gaps (not addressed)
 
-- **The 2 kHz band is about 7 dB high**, from the diphthong end targets. Glide targets could be softened.
+- **The 2 kHz band is about 4.5 dB high** (−14.9 vs −19.4 dB). Glides account for only ~2 dB of it: with no glide at all it is still −14.5 dB. The rest comes from the front-vowel F2s (IH, IY, EH) and was not fitted. 25% depth fitted slightly better (2.0 dB) but would flatten the glides that made the words clearer.
 - **Arrangement and tempo differ.** The reference sings for about 51 s against our 47 s. Our melody and harmony were composed from memory. Timing was not fitted.
 - **The language of the reference** wasn't verified.

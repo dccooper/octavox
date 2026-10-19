@@ -20,6 +20,7 @@ const ASP = 0.03; // aspiration (voice onset time) after voiceless stops
 const ASP_LEVEL = 0.02; // scaled with NOISE_GAIN
 const GLIDE_AT = 0.35; // diphthong glide starts at this fraction of the vowel...
 const GLIDE_LEN = 0.2; // ...and lasts this long (s), capped at 40% of the vowel
+const GLIDE_DEPTH = 0.75; // fraction of the way to the glide target (Choir reference: softer 2 kHz band)
 const ARTIC = 0.04; // gap before a consonant-onset note (Choir reference sings slightly detached)
 const BLOCK = 16; // samples between resonator coefficient updates
 const GAIN = 0.12;
@@ -80,7 +81,7 @@ function articulate(notes: Note[]): Note[] {
 /** Target formants of a phoneme `ts` seconds into its segment (diphthongs glide toward `glide`). */
 export function formantsAt(spec: PhonemeSpec, ts: number, segLen: number, outF: Float64Array = new Float64Array(4)): Float64Array {
   const g = spec.glide;
-  const gl = g ? Math.min(1, Math.max(0, (ts - GLIDE_AT * segLen) / Math.min(GLIDE_LEN, 0.4 * segLen))) : 0;
+  const gl = g ? GLIDE_DEPTH * Math.min(1, Math.max(0, (ts - GLIDE_AT * segLen) / Math.min(GLIDE_LEN, 0.4 * segLen))) : 0;
   for (let k = 0; k < 4; k++) outF[k] = g ? spec.f[k] + (g[k] - spec.f[k]) * gl : spec.f[k];
   return outF;
 }

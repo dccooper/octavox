@@ -18,7 +18,8 @@ describe('DOLLS', () => {
   it('order and data', () => {
     expect(DOLLS.map((d) => d.name)).toEqual(['Boulder', 'Fennimore', 'Quill', 'Marguerite', 'Juniper', 'Wren', 'Clementine', 'Tinsel']);
     expect(DOLLS.map((d) => d.part)).toEqual(['B', 'B', 'T', 'T', 'A', 'A', 'S', 'S']);
-    expect(DOLLS.map((d) => d.formantScale)).toEqual([0.95, 0.98, 1.0, 1.08, 1.1, 1.14, 1.15, 1.18]);
+    // uniform vocal tract: fitted to the Choir reference recording (dolls differ by pitch only)
+    expect(DOLLS.map((d) => d.formantScale)).toEqual([1, 1, 1, 1, 1, 1, 1, 1]);
     expect(DOLLS[7]).toMatchObject({ voice: 'soprano', low: 61, high: 81 });
   });
 });

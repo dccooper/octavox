@@ -180,13 +180,39 @@ export function renderVoice(notes: Note[], opts: VoiceOpts): Float32Array {
     }
   }
 
-  for (let i = 0; i < total; i++) {
-    let v = Math.tanh(out[i]);
-    if (opts.lofi) {
-      if (i & 1) v = out[i - 1];
-      else v = Math.round(v * 128) / 128; // 8-bit
-    }
-    out[i] = v;
-  }
+  for (let i = 0; i < total; i++) out[i] = Math.tanh(out[i]);
+  if (opts.lofi) bandLimit(out, sr); // after the soft clip, so no new harmonics above the cutoff
   return out;
+}
+
+// "Lofi" = the Choir playback chain, fitted to the reference recording: a clean, steep
+// low-pass near 4.4 kHz (8th-order Butterworth) and a gentle 260 Hz high-pass (small
+// speaker). The reference has no energy above ~5 kHz and no quantisation noise floor.
+const LOFI_HZ = 4400;
+const LOFI_Q = [0.5098, 0.6013, 0.9, 2.5629];
+const HP_HZ = 260;
+const EQ_HZ = 1100; // fitted to the reference spectrum (grid search, 2.5 dB RMS error 160-4000 Hz)
+const EQ_DB = -12;
+const EQ_Q = 1.4;
+function biquad(x: Float32Array, b0: number, b1: number, b2: number, a1: number, a2: number): void {
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < x.length; i++) {
+    const y = b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+    x2 = x1; x1 = x[i]; y2 = y1; y1 = y;
+    x[i] = y;
+  }
+}
+function bandLimit(x: Float32Array, sr: number): void {
+  let w0 = (2 * Math.PI * Math.min(LOFI_HZ, 0.45 * sr)) / sr;
+  for (const q of LOFI_Q) {
+    const alpha = Math.sin(w0) / (2 * q), cw = Math.cos(w0), a0 = 1 + alpha;
+    biquad(x, (1 - cw) / 2 / a0, (1 - cw) / a0, (1 - cw) / 2 / a0, (-2 * cw) / a0, (1 - alpha) / a0);
+  }
+  w0 = (2 * Math.PI * HP_HZ) / sr;
+  const alpha = Math.sin(w0) / (2 * Math.SQRT1_2), cw = Math.cos(w0), a0 = 1 + alpha;
+  biquad(x, (1 + cw) / 2 / a0, -(1 + cw) / a0, (1 + cw) / 2 / a0, (-2 * cw) / a0, (1 - alpha) / a0);
+  // peaking EQ (RBJ)
+  w0 = (2 * Math.PI * EQ_HZ) / sr;
+  const A = Math.pow(10, EQ_DB / 40), al = Math.sin(w0) / (2 * EQ_Q), c = Math.cos(w0), p0 = 1 + al / A;
+  biquad(x, (1 + al * A) / p0, (-2 * c) / p0, (1 - al * A) / p0, (-2 * c) / p0, (1 - al / A) / p0);
 }

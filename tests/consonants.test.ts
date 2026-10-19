@@ -124,12 +124,23 @@ describe('crisp consonants', () => {
     expect(rms(buf, 0, 0.01)).toBeGreaterThanOrEqual(0.7 * rms(buf, 0.03, 0.05));
   });
 
-  it('lofi is 8-bit: every even sample is a multiple of 1/128', () => {
-    const { buf } = render(['AA'], true);
-    for (let i = 0; i < buf.length; i += 2) expect(Math.abs(buf[i] * 128 - Math.round(buf[i] * 128))).toBeLessThan(1e-4);
-    let fine = false; // 8-bit, not 6-bit: some values fall between 1/32 steps
-    for (let i = 0; i < buf.length; i += 2) if (Math.abs(buf[i] * 32 - Math.round(buf[i] * 32)) > 1e-4) fine = true;
-    expect(fine).toBe(true);
+  it('lofi is a clean ~5 kHz band-limit (matches the Choir reference): >6 kHz energy <= -40 dB', () => {
+    const { buf } = render(['S', 'AA', 'T', 'IY'], true);
+    const n = 4096, i0 = Math.round(0.02 * SR);
+    let hi = 0, all = 0;
+    for (let f = 50; f < SR / 2; f += 50) {
+      let re = 0, im = 0;
+      for (let k = 0; k < n; k++) {
+        const a = (2 * Math.PI * f * k) / SR;
+        const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * k) / (n - 1)); // Hann: no leakage
+        re += buf[i0 + k] * w * Math.cos(a);
+        im -= buf[i0 + k] * w * Math.sin(a);
+      }
+      const p = re * re + im * im;
+      all += p;
+      if (f > 6000) hi += p;
+    }
+    expect(db(Math.sqrt(hi), Math.sqrt(all))).toBeLessThanOrEqual(-40);
   });
 
   it('lofi keeps the cues: closure <= -30 dB and P < T burst order', () => {

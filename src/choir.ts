@@ -6,15 +6,17 @@ const d = (name: string, voice: string, low: number, high: number, part: Part, f
   name, voice, low, high, part, formantScale,
 });
 
+// formantScale is 1 for every doll: the Choir reference fits best with one vocal tract
+// shared by all voices (they differ by pitch only).
 export const DOLLS: Doll[] = [
-  d('Boulder', 'bass', 40, 60, 'B', 0.95),
-  d('Fennimore', 'baritone', 43, 63, 'B', 0.98),
-  d('Quill', 'tenor', 47, 67, 'T', 1.0),
-  d('Marguerite', 'contralto', 52, 72, 'T', 1.08),
-  d('Juniper', 'alto', 54, 74, 'A', 1.1),
-  d('Wren', 'mezzo-soprano', 57, 77, 'A', 1.14),
-  d('Clementine', 'mezzo-soprano', 59, 79, 'S', 1.15),
-  d('Tinsel', 'soprano', 61, 81, 'S', 1.18),
+  d('Boulder', 'bass', 40, 60, 'B', 1),
+  d('Fennimore', 'baritone', 43, 63, 'B', 1),
+  d('Quill', 'tenor', 47, 67, 'T', 1),
+  d('Marguerite', 'contralto', 52, 72, 'T', 1),
+  d('Juniper', 'alto', 54, 74, 'A', 1),
+  d('Wren', 'mezzo-soprano', 57, 77, 'A', 1),
+  d('Clementine', 'mezzo-soprano', 59, 79, 'S', 1),
+  d('Tinsel', 'soprano', 61, 81, 'S', 1),
 ];
 
 /** Shift by octaves until pitch lies in [low, high]. */

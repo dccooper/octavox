@@ -54,3 +54,11 @@ Grow the repertoire from 3 to about 24 songs. Each song uses a real 4-part (SATB
 - Syllable alignment: for every song, the soprano's syllable tokens equal its note slots exactly. Every note in every part has lyrics.
   - Melisma placement is my reading of each tune. The hymn files have no slurs, so it's unverified by ear.
 - Songs run 18–80 s. Every song renders in about 2 s or less, and all 8 dolls sing in every song.
+
+## Round 2 (2026-10-19): 11 more songs, 31 in total
+
+- **Screening.** All 174 Mutopia SATB MIDIs were run through the homophony gate, and 123 passed. From those I picked well-known pieces with public-domain texts:
+  - Holy, Holy, Holy; O God, Our Help; Abide with Me; Nearer, My God, to Thee; Fairest Lord Jesus; Angels from the Realms of Glory; Once in Royal David's City; Rock of Ages; Immortal, Invisible
+  - Lobe den Herren; Ännchen von Tharau (CC BY)
+- **Skipped**, because the import doesn't split them cleanly: Jesus Christ Is Risen Today (the soprano line comes out scrambled) and It Came Upon the Midnight Clear (where the soprano rests, it picks up the alto's notes).
+- **Import fix.** A 4-track MIDI can carry chords inside one part (Nearer, My God's alto track). Only one note per start time keeps its lyric through the MIDI file, so `toSatb` now keeps the top note of each chord. The 20 existing songs are unchanged by this.

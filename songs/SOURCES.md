@@ -27,6 +27,17 @@ project. CPDL blocks automated access, so no CPDL files were used. Only the firs
 | vom-himmel-hoch.mid | Vom Himmel hoch (DE) | Von Himmel Hoch (hymntune), Anonymous | Public Domain | https://www.mutopiaproject.org/ftp/Anonymous/von_himmel_hoch/ | Martin Luther (public domain), first verse |
 | old-hundredth.mid | Old Hundredth (Doxology) (EN) | Old 100th, L. Bourgeois (c.1510–1560) | Public Domain | https://www.mutopiaproject.org/ftp/BourgeoisL/Old100/ | Thomas Ken, Doxology (public domain) |
 | in-stiller-nacht.mid | In stiller Nacht (DE) | In stiller Nacht, J. Brahms (1833–1897) | CC BY 4.0, typeset by Klaus Rettinghaus (Mutopia) | https://www.mutopiaproject.org/ftp/BrahmsJ/InstillerNacht/ | Friedrich Spee (public domain), first verse |
+| holy-holy-holy.mid | Holy, Holy, Holy (EN) | Nicaea (hymntune), J. B. Dykes (1823–1876) | Public Domain | https://www.mutopiaproject.org/ftp/DykesJB/nicaea/ | Reginald Heber (public domain), first verse |
+| o-god-our-help.mid | O God, Our Help in Ages Past (EN) | St. Anne (hymntune), W. Croft (1678–1727) | Public Domain | https://www.mutopiaproject.org/ftp/CroftW/st_anne/ | Isaac Watts (public domain), first verse |
+| abide-with-me.mid | Abide with Me (EN) | Eventide (hymntune), W. H. Monk (1823–1889) | Public Domain | https://www.mutopiaproject.org/ftp/MonkWH/eventide/ | Henry Francis Lyte (public domain), first verse |
+| nearer-my-god.mid | Nearer, My God, to Thee (EN) | Nearer My God to Thee, L. Mason (1792–1872) | Public Domain | https://www.mutopiaproject.org/ftp/MasonL/nmgtt/ | Sarah Flower Adams (public domain), first verse |
+| fairest-lord-jesus.mid | Fairest Lord Jesus (EN) | Crusader's Hymn (hymntune), Traditional | Public Domain | https://www.mutopiaproject.org/ftp/Traditional/crusaders_hymn/ | Anonymous German, tr. Joseph A. Seiss (public domain), first verse |
+| lobe-den-herren.mid | Lobe den Herren (DE) | Lobe den Herren (hymntune), Anonymous | Public Domain | https://www.mutopiaproject.org/ftp/Anonymous/lobe_den_Herren/ | Joachim Neander (public domain), first verse |
+| angels-from-the-realms.mid | Angels from the Realms of Glory (EN) | Regent Square (hymntune), H. T. Smart (1813–1879) | Public Domain | https://www.mutopiaproject.org/ftp/SmartHT/regent_square/ | James Montgomery (public domain), first verse |
+| once-in-royal.mid | Once in Royal David's City (EN) | Irby (hymntune), H. J. Gauntlett (1805–1876) | Public Domain | https://www.mutopiaproject.org/ftp/GauntlettHJ/irby/ | Cecil Frances Alexander (public domain), first verse |
+| rock-of-ages.mid | Rock of Ages (EN) | Toplady, T. Hastings (1784–1872) | Public Domain | https://www.mutopiaproject.org/ftp/HastingsT/TopLady/ | Augustus Toplady (public domain), first verse |
+| immortal-invisible.mid | Immortal, Invisible (EN) | St. Denio (hymntune), Traditional | Public Domain | https://www.mutopiaproject.org/ftp/Traditional/st_denio/ | Walter Chalmers Smith (public domain), first verse |
+| aennchen-von-tharau.mid | Ännchen von Tharau (DE) | Ännchen von Tharau, F. Silcher (1789–1860) | CC BY 4.0, typeset by Klaus Rettinghaus (Mutopia) | https://www.mutopiaproject.org/ftp/SilcherF/Tharau/ | Simon Dach, German by Johann Gottfried Herder (public domain), first verse |
 
 Built with:
 
@@ -38,7 +49,7 @@ npx tsx tools/phonemize.ts tmp.mid songs/NAME.lyrics.txt --lang LANG > songs/NAM
 The lyric files give the soprano line only. The other parts follow the soprano's syllables
 (`tools/phonemize.ts`), so only homophonic settings are used (`tests/songs.test.ts`).
 Rejected as imitative: Come Again (Dowland), If Ye Love Me (Tallis), Antioch (Joy to the
-World), El Grillo (Josquin). Il est de bonne heure né was dropped because its MIDI writes out repeats its text doesn't have.
+World), El Grillo (Josquin). Jesus Christ Is Risen Today and It Came Upon the Midnight Clear were skipped: their MIDIs don't split cleanly into four parts (the soprano line borrows the alto's notes). Il est de bonne heure né was dropped because its MIDI writes out repeats its text doesn't have.
 
 ## Original settings
 

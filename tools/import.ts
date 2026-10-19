@@ -28,10 +28,21 @@ function splitVoices(notes: Note[]): [Note[], Note[]] {
   return [up, lo];
 }
 
+/** One note per start time (the highest): chords inside a single part lose their lyrics in MIDI. */
+function topLine(notes: Note[]): Note[] {
+  const top = new Map<number, Note>();
+  for (const n of notes) {
+    const k = Math.round(n.start * 1e6);
+    const cur = top.get(k);
+    if (!cur || n.pitch > cur.pitch) top.set(k, n);
+  }
+  return [...top.values()].sort((a, b) => a.start - b.start);
+}
+
 export function toSatb(song: Song): Song {
   const tracks = song.tracks.filter((t) => t.notes.length > 0).sort((a, b) => mean(b) - mean(a));
   let parts: Note[][];
-  if (tracks.length === 4) parts = tracks.map((t) => t.notes);
+  if (tracks.length === 4) parts = tracks.map((t) => topLine(t.notes));
   else if (tracks.length === 2) parts = [...splitVoices(tracks[0].notes), ...splitVoices(tracks[1].notes)];
   else throw new Error(`expected 4 one-voice or 2 two-voice tracks, got ${tracks.length}`);
   return { duration: song.duration, tracks: parts.map((notes, i) => ({ name: NAMES[i], notes })) };

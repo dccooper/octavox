@@ -2,7 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { splitSyllables, ipaToCodes, applyLyrics, espeakIpa, phonemizeWord } from '../tools/phonemize';
 import { parseMidi, writeMidi } from '../src/midi';
 import type { Song } from '../src/types';
+import { PHONEMES } from "../src/phonemes";
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from 'node:url';
 
 let midiReady = true;
@@ -113,6 +115,42 @@ describe('applyLyrics', () => {
     expect(() => applyLyrics(two, 'T: night', pw())).toThrow(/track/);
     expect(() => applyLyrics(two, 'X: night', pw())).toThrow(/line 1/);
   });
+});
+
+describe('review regressions', () => {
+  it('every emittable code is a PHONEMES key and in the plan list', () => {
+    const plan = "AA AE AH AO AW AY EH ER EY IH IY OW OY UH UW UE OE B CH D DH F G HH JH K L M N NG P R S SH T TH V W Y Z ZH".split(" ");
+    const src = readFileSync(fileURLToPath(new URL("../tools/phonemize.ts", import.meta.url)), "utf8");
+    const block = src.slice(src.indexOf("const IPA"), src.indexOf("const SKIP"));
+    const emitted = new Set([...block.matchAll(/'([A-Z]{1,2})'/g)].map((m) => m[1]));
+    expect(emitted.size).toBeGreaterThan(30);
+    for (const c of emitted) { expect(plan).toContain(c); expect(PHONEMES[c]).toBeDefined(); }
+  });
+  it('NFD and NFC input and curly apostrophes reach the phonemizer normalized', () => {
+    const seen: string[] = [];
+    applyLyrics(song(3), "S: Bu\u0308ume do\u2019nt \u00e5\u00e4\u00f6\u00fc\u00df;rm", (w) => { seen.push(w); return ["AA"]; });
+    expect(seen).toEqual(["B\u00fcume", "do'nt", "\u00e5\u00e4\u00f6\u00fc\u00dfrm"]);
+  });
+  it('chords share one syllable; order deterministic regardless of input order', () => {
+    const mk = (order: number[]): Song => ({ duration: 2, tracks: [{ name: "S", notes: order.map((p, i) => ({ pitch: p, start: i < 2 ? 0 : 1, dur: 1, phonemes: [] })) }] });
+    const a = applyLyrics(mk([60, 64, 62]), "S: night silent", (w) => FAKE[w] ?? ["AA"]);
+    const ph = a.tracks[0].notes.map((n) => n.phonemes.join(" "));
+    expect(ph).toEqual(["N AY T", "N AY T", "S AY L AH N T"]);
+  });
+  it('BOM tolerated', () => {
+    expect(applyLyrics(song(1), "\uFEFFS: night", (w) => FAKE[w] ?? ["AA"]).tracks[0].notes[0].phonemes).toEqual(["N", "AY", "T"]);
+  });
+  it.skipIf(!hasEspeak)("shell metacharacters are safe as args", () => {
+    expect(() => espeakIpa('a\';touch x"\u0024(id)', "en")).not.toThrow();
+    expect(() => espeakIpa("-x", "en")).not.toThrow();
+  });
+  it("cli usage on bad args", () => {
+    const tool = fileURLToPath(new URL("../tools/phonemize.ts", import.meta.url));
+    const r = spawnSync("npx", ["tsx", tool], { encoding: "utf8" });
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain("usage");
+    expect(r.stdout).toBe("");
+  }, 60000);
 });
 
 describe('espeak', () => {

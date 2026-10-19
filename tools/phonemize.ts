@@ -66,7 +66,7 @@ export function splitSyllables(phonemes: string[], count: number): string[][] {
 }
 
 export function espeakIpa(word: string, lang: string, bin = 'espeak-ng'): string {
-  const r = spawnSync(bin, ['-q', '--ipa', '-v', lang, word], { encoding: 'utf8' });
+  const r = spawnSync(bin, ['-q', '--ipa', '-v', lang, '--', word.normalize('NFC')], { encoding: 'utf8' });
   if (r.error) {
     if ((r.error as NodeJS.ErrnoException).code === 'ENOENT') throw new Error('espeak-ng not found: install espeak-ng and put it on PATH');
     throw r.error;
@@ -86,7 +86,7 @@ export function applyLyrics(song: Song, lyricsText: string, phonemizeWordFn: (w:
     duration: song.duration,
     tracks: song.tracks.map((t) => ({ name: t.name, notes: t.notes.map((n) => ({ ...n, phonemes: [...n.phonemes] })) })),
   };
-  lyricsText.split(/\r?\n/).forEach((raw, ln) => {
+  lyricsText.replace(/^\uFEFF/, '').normalize('NFC').split(/\r?\n/).forEach((raw, ln) => {
     const line = raw.trim();
     if (!line || line.startsWith('#')) return;
     const m = /^([SATBsatb])\s*:\s*(.*)$/.exec(line);
@@ -94,7 +94,14 @@ export function applyLyrics(song: Song, lyricsText: string, phonemizeWordFn: (w:
     const ti = PARTS.indexOf(m[1].toUpperCase());
     const track = out.tracks[ti];
     if (!track) throw new Error(`lyrics line ${ln + 1}: song has no track for part ${m[1].toUpperCase()}`);
-    const notes = [...track.notes].sort((a, b) => a.start - b.start);
+    const sorted = [...track.notes].sort((a, b) => a.start - b.start || b.pitch - a.pitch);
+    // Notes sharing a start time (chord within one part) form one slot and share a syllable.
+    const slots: (typeof sorted)[] = [];
+    for (const n of sorted) {
+      const last = slots[slots.length - 1];
+      if (last && last[0].start === n.start) last.push(n); else slots.push([n]);
+    }
+    const notes = slots;
     const sylls: string[][] = [];
     for (const tok of m[2].split(/\s+/).filter(Boolean)) {
       if (tok === '_') {
@@ -103,7 +110,7 @@ export function applyLyrics(song: Song, lyricsText: string, phonemizeWordFn: (w:
         sylls.push([v ?? 'AA']);
         continue;
       }
-      const parts = tok.replace(/[^\p{L}\p{N}'-]/gu, '').split('-').filter(Boolean);
+      const parts = tok.replace(/[\u2018\u2019\u02BC]/g, "'").replace(/[^\p{L}\p{N}'-]/gu, '').split('-').filter(Boolean);
       if (!parts.length) continue;
       const word = parts.join('');
       sylls.push(...splitSyllables(phonemizeWordFn(word), parts.length));
@@ -111,7 +118,7 @@ export function applyLyrics(song: Song, lyricsText: string, phonemizeWordFn: (w:
     if (sylls.length > notes.length) {
       process.stderr.write(`phonemize: part ${m[1].toUpperCase()} has ${sylls.length} syllables but ${notes.length} notes; extra dropped\n`);
     }
-    sylls.slice(0, notes.length).forEach((s, i) => { notes[i].phonemes = s; });
+    sylls.slice(0, notes.length).forEach((s, i) => { for (const n of notes[i]) n.phonemes = [...s]; });
   });
   return out;
 }

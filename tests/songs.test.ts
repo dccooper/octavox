@@ -1,4 +1,3 @@
-// @ts-ignore
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { parseMidi } from '../src/midi';

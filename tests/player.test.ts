@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-// @ts-ignore node types not installed (no extra deps allowed)
 import { readFileSync } from 'node:fs';
 import { gainsFor, segmentAt, loadErrorMessage, positionAt } from '../src/player';
 import type { Segment } from '../src/types';

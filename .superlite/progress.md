@@ -1,0 +1,1 @@
+Ruling: user approved review plan 2026-10-19-singing-player.review.md in chat ('everything is approved... I'm going to be away') but the reply hook did not record it (session cwd is the parent dir); switched to AI mode per orchestrator.md 'I am away' rule - cost if wrong: user wanted to gate the machine plan too

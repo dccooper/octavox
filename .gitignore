@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.wav
+# firmware and anything extracted from it never enter the repo
+*.tfw
+firmware/
+_*.extracted/

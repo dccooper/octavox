@@ -250,3 +250,34 @@ describe('articulation gaps', () => {
     expect(db(rms(b, 0.975, 1.0), rms(b, 0.5, 0.9))).toBeGreaterThan(-3);
   });
 });
+
+// Choir reference has a 4 kHz band ~12 dB stronger than four formants give: a fixed
+// parallel F5 (Klatt) at 4 kHz, fitted to the reference spectrum.
+describe('fifth formant', () => {
+  function bandPower(b: Float32Array, lo: number, hi: number): number {
+    const i0 = Math.round(0.15 * SR), n = Math.round(0.3 * SR);
+    let s = 0;
+    for (let f = lo; f <= hi; f += 10) {
+      let re = 0, im = 0;
+      for (let k = 0; k < n; k++) {
+        const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * k) / (n - 1));
+        const a = (2 * Math.PI * f * k) / SR;
+        re += b[i0 + k] * w * Math.cos(a);
+        im -= b[i0 + k] * w * Math.sin(a);
+      }
+      s += re * re + im * im;
+    }
+    return s;
+  }
+  for (const v of ['AA', 'IY', 'UW', 'EH']) {
+    it(`${v}: 3.85-4.15 kHz is >= 10 dB above 4.35-4.65 kHz (pitches 50/57/64)`, () => {
+      let peakP = 0, aboveP = 0;
+      for (const pitch of [50, 57, 64]) {
+        const b = renderVoice([{ pitch, start: 0, dur: 1, phonemes: [v] }], { sampleRate: SR, duration: 1.2, lofi: false, formantScale: 1 });
+        peakP += bandPower(b, 3850, 4150);
+        aboveP += bandPower(b, 4350, 4650);
+      }
+      expect(10 * Math.log10(peakP / aboveP)).toBeGreaterThanOrEqual(10);
+    });
+  }
+});

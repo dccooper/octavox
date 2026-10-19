@@ -25,6 +25,7 @@ Tune Octavox's Silent Night towards a reference recording of teenage engineering
 | Consonants are dark gaps with faint ticks, not hiss | Frication and aspiration noise lowered a further 12 dB | fricative test floor lowered to "present but faint" |
 | Short silences before consonant-onset syllables (detached singing) | Notes followed by a consonant-onset note end 40 ms early | `articulation gaps` tests |
 | One shared timbre across the voices | `formantScale` 1 for every doll | `choir.test.ts` |
+| 4 kHz band ~12 dB stronger than a 4-formant voice gives | Fixed F5 at 4000 Hz, bandwidth 200 Hz, on a parallel branch at gain 0.03 (grid-fitted). A cascade F5 was tried first: best fit 3.55 dB, because it also lifted the 2–3 kHz bands. | `fifth formant` tests |
 
 ## Result
 
@@ -32,11 +33,11 @@ Tune Octavox's Silent Night towards a reference recording of teenage engineering
 |---|---|---|---|
 | Energy above 5.5 kHz | −53 dB | −19 dB | −74 dB |
 | Level spread (10–90%) | 10.3 dB | 7.2 dB | 10.1 dB |
-| Band error, 160–5000 Hz (RMS) | — | ~6 dB | ~3.9 dB |
+| Band error, 160–5000 Hz (RMS) | — | ~6 dB | 2.9 dB (4.2 before F5) |
+| 4 kHz band | −22.6 dB | — | −22.8 dB (−34.8 before F5) |
 
 ## Known gaps (not addressed)
 
-- **The 4 kHz band is about 10 dB low.** The reference has resonances at 3.5–4.3 kHz that a 4-formant voice doesn't produce. Fixing it would mean a 5th formant or raising F4.
 - **The 2 kHz band is about 7 dB high**, from the diphthong end targets. Glide targets could be softened.
 - **Arrangement and tempo differ.** The reference sings for about 51 s against our 47 s. Our melody and harmony were composed from memory. Timing was not fitted.
 - **The language of the reference** wasn't verified.

@@ -32,6 +32,11 @@ const VIB_HZ = 5.5;
 const VIB_CENTS = 30;
 const VIB_START = 0.6; // Choir reference: straight tone first, vibrato only on long notes
 const VIB_FADE = 0.5;
+// Fixed fifth formant on a parallel branch (Klatt), so it adds energy near 4 kHz without
+// lifting F3/F4 like a cascade stage would. Grid-fitted to the Choir reference spectrum.
+const F5_HZ = 4000;
+const F5_BW = 200;
+const F5_GAIN = 0.03;
 
 // Scratch state, reused across calls (no per-sample allocation).
 const rc = new Float64Array(4); // resonator a
@@ -107,6 +112,9 @@ export function renderVoice(notes: Note[], opts: VoiceOpts): Float32Array {
     y1.fill(0);
     y2.fill(0);
     let nx1 = 0, nx2 = 0, ny1 = 0, ny2 = 0;
+    let p1 = 0, p2 = 0;
+    const r5 = Math.exp((-Math.PI * F5_BW) / sr);
+    const c5 = -r5 * r5, b5 = 2 * r5 * Math.cos((2 * Math.PI * Math.min(fmax, F5_HZ * scale)) / sr), a5 = 1 - b5 - c5;
     let phase = 0;
     let prevG = 0;
     let seg = 0;
@@ -185,13 +193,18 @@ export function renderVoice(notes: Note[], opts: VoiceOpts): Float32Array {
       const tn = t - note.start;
       const attack = tn < ATTACK ? Math.max(0, tn) / ATTACK : 1;
       // Voice (and aspiration) through the formant cascade.
-      let x = voiceAmp * dg * attack + aspAmp * noise;
+      const src = voiceAmp * dg * attack;
+      let x = src + aspAmp * noise;
       for (let k = 0; k < 4; k++) {
         const y = rc[k] * x + rb[k] * y1[k] + rcc[k] * y2[k];
         y2[k] = y1[k];
         y1[k] = y;
         x = y;
       }
+      const y5 = a5 * src + b5 * p1 + c5 * p2;
+      p2 = p1;
+      p1 = y5;
+      x += F5_GAIN * y5;
       if (adapt) ms += (x * x - ms) * agcA;
       x *= Math.min(10, Math.max(0.1, VOICE_TARGET / Math.sqrt(ms + 1e-12))) * lvl;
       // Frication / burst noise through the consonant's own band.

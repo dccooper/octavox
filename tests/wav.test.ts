@@ -43,4 +43,13 @@ describe('encodeWav', () => {
     expect(view.getInt16(44, true)).toBe(32767);
     expect(view.getInt16(46, true)).toBe(-32768);
   });
+
+  it('encodes NaN as 0 and mixdown ignores NaN samples and missing gains', () => {
+    const bytes = encodeWav(new Float32Array([NaN, 0.5]), 22050);
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    expect(bytes.length).toBe(48);
+    expect(view.getInt16(44, true)).toBe(0);
+    const m = mixdown([new Float32Array([NaN, 0.5]), new Float32Array([0.25, 0.25])], [1]);
+    expect(Array.from(m)).toEqual([0, 0.5]);
+  });
 });

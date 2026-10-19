@@ -5,8 +5,11 @@ export function mixdown(buffers: Float32Array[], gains: number[]): Float32Array 
   const out = new Float32Array(length);
   for (let k = 0; k < buffers.length; k++) {
     const buf = buffers[k];
-    const gain = gains[k];
-    for (let i = 0; i < buf.length; i++) out[i] += gain * buf[i];
+    const gain = Number.isFinite(gains[k]) ? gains[k] : 0;
+    for (let i = 0; i < buf.length; i++) {
+      const v = buf[i];
+      if (Number.isFinite(v)) out[i] += gain * v;
+    }
   }
 
   let peak = 0;
@@ -41,7 +44,8 @@ export function encodeWav(samples: Float32Array, sampleRate: number): Uint8Array
   view.setUint32(40, dataSize, true);
 
   for (let i = 0; i < samples.length; i++) {
-    const clamped = Math.min(1, Math.max(-1, samples[i]));
+    const x = samples[i];
+    const clamped = Number.isNaN(x) ? 0 : Math.min(1, Math.max(-1, x));
     const scaled = clamped >= 0 ? Math.round(clamped * 32767) : Math.round(clamped * 32768);
     view.setInt16(44 + i * 2, scaled, true);
   }

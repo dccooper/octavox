@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { parseMidi } from '../src/midi';
 import { PHONEMES } from '../src/phonemes';
@@ -20,7 +20,9 @@ describe.each(SONGS)('%s', (name) => {
   it('test_lyrics_coverage (every part)', () => {
     for (const t of song.tracks) expect(t.notes.filter((n) => n.phonemes.length > 0).length / t.notes.length, t.name).toBeGreaterThanOrEqual(0.9);
   });
-  it('homophonic: each part re-articulates >= 75% of soprano starts, >= 70% of its starts are soprano starts', () => {
+  // parts without their own lyric line follow the soprano's words, which only works when they move together
+  const ownWords = (p: string) => existsSync(`songs/${name}.lyrics.txt`) && new RegExp(`^${p}:`, 'm').test(readFileSync(`songs/${name}.lyrics.txt`, 'utf8'));
+  if (!['A', 'T', 'B'].every(ownWords)) it('homophonic: each part re-articulates >= 75% of soprano starts, >= 70% of its starts are soprano starts', () => {
     const key = (x: number) => Math.round(x * 1000);
     const sop = new Set(song.tracks[0].notes.map((n) => key(n.start)));
     for (const t of song.tracks.slice(1)) {

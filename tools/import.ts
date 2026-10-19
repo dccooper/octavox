@@ -40,12 +40,19 @@ function topLine(notes: Note[]): Note[] {
 }
 
 export function toSatb(song: Song): Song {
-  const tracks = song.tracks.filter((t) => t.notes.length > 0).sort((a, b) => mean(b) - mean(a));
+  // full scores (opera, oratorio): keep only the chorus tracks named exactly Soprano/Alto/Tenor/Bass
+  const voices = NAMES.map((v) => song.tracks.find((t) => t.name.trim() === v && t.notes.length > 0));
+  const tracks = (voices.every(Boolean) ? (voices as Track[]) : song.tracks.filter((t) => t.notes.length > 0))
+    .sort((a, b) => mean(b) - mean(a));
   let parts: Note[][];
   if (tracks.length === 4) parts = tracks.map((t) => topLine(t.notes));
   else if (tracks.length === 2) parts = [...splitVoices(tracks[0].notes), ...splitVoices(tracks[1].notes)];
   else throw new Error(`expected 4 one-voice or 2 two-voice tracks, got ${tracks.length}`);
-  return { duration: song.duration, tracks: parts.map((notes, i) => ({ name: NAMES[i], notes })) };
+  const lead = Math.min(...parts.flatMap((p) => p.map((x) => x.start))); // e.g. a solo before the chorus
+  return {
+    duration: song.duration - lead,
+    tracks: parts.map((notes, i) => ({ name: NAMES[i], notes: notes.map((x) => ({ ...x, start: x.start - lead })) })),
+  };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

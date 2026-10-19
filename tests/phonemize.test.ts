@@ -107,6 +107,12 @@ describe('applyLyrics', () => {
     const out = applyLyrics(song(3), 'S: night _ _', (w) => FAKE[w] ?? ['AA']);
     expect(out.tracks[0].notes.map((n) => n.phonemes)).toEqual([['N', 'AY', 'T'], ['AY'], ['AY']]);
   });
+  it('held syllable inside a word: Si-_-lent phonemizes Silent, holds the first vowel', () => {
+    const seen: string[] = [];
+    const out = applyLyrics(song(4), 'S: Si-_-lent night', (w) => { seen.push(w); return FAKE[w.toLowerCase()] ?? ['AA']; });
+    expect(seen).toEqual(['Silent', 'night']);
+    expect(out.tracks[0].notes.map((n) => n.phonemes)).toEqual([['S', 'AY'], ['AY'], ['L', 'AH', 'N', 'T'], ['N', 'AY', 'T']]);
+  });
   it('part letters pick tracks; comments and blanks ignored; errors', () => {
     const two: Song = { tracks: [song(1).tracks[0], { name: 'A', notes: [{ pitch: 55, start: 0, dur: 1, phonemes: [] }] }], duration: 1 };
     const out = applyLyrics(two, '# c\n\nA: night\n', (w) => FAKE[w] ?? ['AA']);

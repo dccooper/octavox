@@ -112,10 +112,16 @@ export function applyLyrics(song: Song, lyricsText: string, phonemizeWordFn: (w:
         sylls.push([v ?? 'AA']);
         continue;
       }
-      const parts = tok.replace(/[\u2018\u2019\u02BC]/g, "'").replace(/[^\p{L}\p{N}'-]/gu, '').split('-').filter(Boolean);
+      // '_' between hyphens (Si-_-lent) holds the previous syllable's vowel inside the word
+      const raw = tok.replace(/[\u2018\u2019\u02BC]/g, "'").split('-').map((p) => (p === '_' ? p : p.replace(/[^\p{L}\p{N}']/gu, ''))).filter(Boolean);
+      const parts = raw.filter((p) => p !== '_');
       if (!parts.length) continue;
-      const word = parts.join('');
-      sylls.push(...splitSyllables(phonemizeWordFn(word), parts.length));
+      const split = splitSyllables(phonemizeWordFn(parts.join('')), parts.length);
+      for (const p of raw) {
+        if (p !== '_') { sylls.push(split.shift()!); continue; }
+        const v = [...(sylls[sylls.length - 1] ?? [])].reverse().find((x) => VOWELS.has(x));
+        sylls.push([v ?? 'AA']);
+      }
     }
     if (sylls.length > notes.length) {
       process.stderr.write(`phonemize: part ${m[1].toUpperCase()} has ${sylls.length} syllables but ${notes.length} notes; extra dropped\n`);

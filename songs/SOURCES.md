@@ -39,6 +39,34 @@ project. CPDL blocks automated access, so no CPDL files were used. Only the firs
 | immortal-invisible.mid | Immortal, Invisible (EN) | St. Denio (hymntune), Traditional | Public Domain | https://www.mutopiaproject.org/ftp/Traditional/st_denio/ | Walter Chalmers Smith (public domain), first verse |
 | aennchen-von-tharau.mid | Ännchen von Tharau (DE) | Ännchen von Tharau, F. Silcher (1789–1860) | CC BY 4.0, typeset by Klaus Rettinghaus (Mutopia) | https://www.mutopiaproject.org/ftp/SilcherF/Tharau/ | Simon Dach, German by Johann Gottfried Herder (public domain), first verse |
 
+## Opera choruses
+
+From the CPDL edition of Purcell's *Dido and Aeneas* (1689, libretto Nahum Tate, both public domain), full-score MIDIs
+retrieved from the Internet Archive's copies of cpdl.org (the live site blocks scripted downloads). Licence: CPDL
+(ChoralWiki) licence. Fine for this personal project, not public domain. `tools/import.ts` keeps the tracks named
+Soprano/Alto/Tenor/Bass (dropping strings, harpsichord and soloists) and trims the solo before the chorus. Each part's words
+come from the MIDI's own lyric events, so these lyric files have a line per part, and imitative writing is fine.
+
+| File | Title | Source MIDI | Licence | Words |
+|------|-------|-------------|---------|-------|
+| banish-sorrow.mid | Banish Sorrow (Act 1) | Purcell-Dido-and-Aeneas-mvmt-2.mid | CPDL | Tate, chorus after "Shake the cloud" |
+| haste-to-town.mid | Haste, Haste to Town (Act 2) | Purcell-Dido-and-Aeneas-mvmt-27.mid | CPDL | Tate, chorus only |
+| in-our-deep-vaulted-cell.mid | In Our Deep Vaulted Cell (Act 2, witches) | Purcell-Dido-and-Aeneas-mvmt-21.mid | CPDL | Tate |
+| thanks-to-these-lonesome-vales.mid | Thanks to These Lonesome Vales (Act 2) | Purcell-Dido-and-Aeneas-mvmt-24b.mid | CPDL | Tate |
+| ho-ho-ho.mid | Ho Ho Ho (Act 2, witches' laughter) | Purcell-Dido-and-Aeneas-mvmt-19.mid | CPDL | Tate |
+| when-monarchs-unite.mid | When Monarchs Unite (Act 1) | Purcell-Dido-and-Aeneas-mvmt-5.mid | CPDL | Tate |
+| fear-no-danger.mid | Fear No Danger (Act 1) | Purcell-Dido-and-Aeneas-mvmt-7.mid | CPDL | Tate |
+| cupid-only-throws-the-dart.mid | Cupid Only Throws the Dart (Act 1) | Purcell-Dido-and-Aeneas-mvmt-9.mid | CPDL | Tate |
+| to-the-hills-and-the-vales.mid | To the Hills and the Vales (Act 1) | Purcell-Dido-and-Aeneas-mvmt-12.mid | CPDL | Tate |
+| harms-our-delight.mid | Harm's Our Delight (Act 2, witches) | Purcell-Dido-and-Aeneas-mvmt-15.mid | CPDL | Tate |
+| destructions-our-delight.mid | Destruction's Our Delight (Act 3, witches) | Purcell-Dido-and-Aeneas-mvmt-33.mid | CPDL | Tate |
+| great-minds-against-themselves.mid | Great Minds Against Themselves Conspire (Act 3) | Purcell-Dido-and-Aeneas-mvmt-36.mid | CPDL | Tate |
+| with-drooping-wings.mid | With Drooping Wings (Act 3, final chorus) | Purcell-Dido-and-Aeneas-mvmt-39.mid | CPDL | Tate |
+
+Fixed source typos: "yeild" to "yield", "vaul-ed" to "vault-ed", "mon-arch" to "mon-archs", "war-riour's" to "war-rior's", a doubled "of of" (bass, To the Hills). "In a deep vaulted cell" and the lone "ed cell" echo are as
+in the source. Left out: Come Away, Fellow Sailors (its Alto track also carries the Sailor's solo), Handel's Samson and Joshua
+choruses (their lyric events don't mark word ends), Wagner's Sailors' Chorus (no track names or words).
+
 Built with:
 
 ```

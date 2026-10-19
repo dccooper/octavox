@@ -35,6 +35,22 @@ describe('toSatb', () => {
     expect([pitches(s.tracks[0]), pitches(s.tracks[1])]).toEqual([['67@0'], ['67@0']]);
   });
 
+  it('full score: tracks named Soprano/Alto/Tenor/Bass are taken, instruments and soloists dropped', () => {
+    const s = toSatb({ duration: 1, tracks: [
+      tr('Violin I', [n(76, 0)]), tr('Belinda', [n(74, 0)]), tr('Soprano', [n(72, 0)]), tr('Alto', [n(65, 0)]),
+      tr('Tenor', [n(60, 0)]), tr(' Bass', [n(48, 0)]), tr(' Basso', [n(36, 0)]), tr('Harpsichord', [n(40, 0), n(52, 0)]),
+    ] });
+    expect(s.tracks.map((t) => t.name)).toEqual(['Soprano', 'Alto', 'Tenor', 'Bass']);
+    expect(s.tracks.map((t) => t.notes[0].pitch)).toEqual([72, 65, 60, 48]);
+  });
+
+  it('leading silence (a solo before the chorus) is trimmed', () => {
+    const s = toSatb({ duration: 50, tracks: [tr('s', [n(72, 46), n(74, 47)]), tr('a', [n(65, 46)]), tr('t', [n(60, 46.5)]), tr('b', [n(48, 46)])] });
+    expect(pitches(s.tracks[0])).toEqual(['72@0', '74@1']);
+    expect(pitches(s.tracks[2])).toEqual(['60@0.5']);
+    expect(s.duration).toBe(4);
+  });
+
   it('more than 2 notes together: highest and lowest kept', () => {
     const s = toSatb({ duration: 1, tracks: [tr('u', [n(72, 0), n(67, 0), n(64, 0)]), tr('l', [n(48, 0), n(55, 0)])] });
     expect([pitches(s.tracks[0]), pitches(s.tracks[1])]).toEqual([['72@0'], ['64@0']]);

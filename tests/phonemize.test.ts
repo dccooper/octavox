@@ -226,7 +226,14 @@ describe('lyrics follow the soprano', () => {
   it('parts without a line take the soprano syllable at each note start; a second note in one soprano note continues the vowel', () => {
     const r = applyLyrics(four([sp(64, 0), sp(62, 0.5, 0.5), sp(64, 1), sp(65, 2)]), 'S: si la mo', fake);
     expect(r.tracks[1].notes.map((x) => x.phonemes)).toEqual([['S', 'IY'], ['IY'], ['L', 'AA'], ['M', 'OW']]);
-    expect(r.tracks[2].notes.map((x) => x.phonemes)).toEqual([['S', 'IY']]);
+  });
+  it('a held note spanning several soprano syllables is re-sung on the same pitch for each one', () => {
+    const r = applyLyrics(four([sp(64, 0), sp(64, 1), sp(65, 2)]), 'S: si la mo', fake);
+    expect(r.tracks[2].notes.map((x) => `${x.pitch}@${x.start}+${x.dur}:${x.phonemes.join('')}`)).toEqual(['60@0+1:SIY', '60@1+1:LAA', '60@2+1:MOW']);
+  });
+  it('a soprano hold (_) inside a held note does not split it', () => {
+    const r = applyLyrics(four([sp(64, 0), sp(64, 1), sp(65, 2)]), 'S: si _ mo', fake);
+    expect(r.tracks[2].notes.map((x) => `${x.start}+${x.dur}:${x.phonemes.join('')}`)).toEqual(['0+2:SIY', '2+1:MOW']);
   });
   it('a part with its own line keeps it', () => {
     const r = applyLyrics(four([sp(64, 0), sp(64, 1), sp(65, 2)]), 'S: si la mo\nA: mo mo mo', fake);

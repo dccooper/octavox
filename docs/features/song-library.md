@@ -62,3 +62,11 @@ Grow the repertoire from 3 to about 24 songs. Each song uses a real 4-part (SATB
   - Lobe den Herren; Ännchen von Tharau (CC BY)
 - **Skipped**, because the import doesn't split them cleanly: Jesus Christ Is Risen Today (the soprano line comes out scrambled) and It Came Upon the Midnight Clear (where the soprano rests, it picks up the alto's notes).
 - **Import fix.** A 4-track MIDI can carry chords inside one part (Nearer, My God's alto track). Only one note per start time keeps its lyric through the MIDI file, so `toSatb` now keeps the top note of each chord. The 20 existing songs are unchanged by this.
+
+## Fix (2026-10-19): Silent Night words out of step
+
+The user heard: "especially the beginning and then towards the end the words get off of the tune … a little ahead."
+
+- **The end:** the lyric file had no hold after the first "peace", but the melody holds it for an extra note. Every later syllable came one note early. The fix is `… peace _ sleep in heav-en-ly peace _`.
+- **The beginning:** tenor and bass sing "Si-lent" and "Ho-ly" on one long note. Parts that follow the soprano took only the syllable at their note's start, so they sang "Sigh … night". Now such a note is split wherever the soprano starts a new syllable, and re-sung on the same pitch. A soprano hold (`_`) doesn't split it (`tests/phonemize.test.ts`, "re-sung").
+- **Library-wide:** 18 songs with soprano-only lyrics gained between 1 and 24 re-sung notes. The First Noel gained the most, 24.

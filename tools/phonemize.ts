@@ -127,6 +127,7 @@ export function applyLyrics(song: Song, lyricsText: string, phonemizeWordFn: (w:
     tracks: song.tracks.map((t) => ({ name: t.name, notes: t.notes.map((n) => ({ ...n, phonemes: [...n.phonemes] })) })),
   };
   const given = new Set<number>();
+  const held = new Set<Note>(); // soprano notes that hold the previous syllable ('_')
   lyricsText.replace(/^\uFEFF/, '').normalize('NFC').split(/\r?\n/).forEach((raw, ln) => {
     const line = raw.trim();
     if (!line || line.startsWith('#')) return;
@@ -145,10 +146,12 @@ export function applyLyrics(song: Song, lyricsText: string, phonemizeWordFn: (w:
     }
     const notes = slots;
     const sylls: string[][] = [];
+    const holds = new Set<number>(); // indices into sylls that are '_'
     for (const tok of m[2].split(/\s+/).filter(Boolean)) {
       if (tok === '_') {
         const prev = sylls[sylls.length - 1];
         const v = prev && [...prev].reverse().find((p) => VOWELS.has(p));
+        holds.add(sylls.length);
         sylls.push([v ?? 'AA']);
         continue;
       }
@@ -160,6 +163,7 @@ export function applyLyrics(song: Song, lyricsText: string, phonemizeWordFn: (w:
       for (const p of raw) {
         if (p !== '_') { sylls.push(split.shift()!); continue; }
         const v = [...(sylls[sylls.length - 1] ?? [])].reverse().find((x) => VOWELS.has(x));
+        holds.add(sylls.length);
         sylls.push([v ?? 'AA']);
       }
     }
@@ -168,22 +172,29 @@ export function applyLyrics(song: Song, lyricsText: string, phonemizeWordFn: (w:
     } else if (sylls.length < notes.length) {
       process.stderr.write(`phonemize: part ${m[1].toUpperCase()} has ${sylls.length} syllables but ${notes.length} notes; last notes unsung\n`);
     }
-    sylls.slice(0, notes.length).forEach((s, i) => { for (const n of notes[i]) n.phonemes = [...s]; });
+    sylls.slice(0, notes.length).forEach((s, i) => { for (const n of notes[i]) { n.phonemes = [...s]; if (ti === 0 && holds.has(i)) held.add(n); } });
   });
-  if (given.has(0)) out.tracks.forEach((t, i) => { if (i > 0 && !given.has(i)) followSoprano(out.tracks[0].notes, t.notes); });
+  if (given.has(0)) out.tracks.forEach((t, i) => { if (i > 0 && !given.has(i)) t.notes = followSoprano(out.tracks[0].notes, t.notes, held); });
   return out;
 }
 
 /**
  * Parts without a lyrics line sing the syllable of the soprano note sounding at each note start
- * (the last soprano note started, inside a soprano rest). A second note within the same soprano
- * note continues the previous vowel. ponytail: homophonic songs only; imitative parts get wrong words.
+ * (the last soprano note started, inside a soprano rest). A note held across a new soprano syllable
+ * is split there and re-sung on the same pitch (soprano holds don't split). A second note within the
+ * same soprano note continues the previous vowel. ponytail: homophonic songs only; imitative parts get wrong words.
  */
-function followSoprano(sop: Note[], notes: Note[]): void {
+function followSoprano(sop: Note[], notes: Note[], held: Set<Note>): Note[] {
   const s = [...sop].sort((a, b) => a.start - b.start);
+  const split: Note[] = [];
+  for (const n of [...notes].sort((a, b) => a.start - b.start)) {
+    const end = n.start + n.dur;
+    const cuts = s.filter((o) => !held.has(o) && o.start > n.start + 1e-6 && o.start < end - 1e-6).map((o) => o.start);
+    [n.start, ...cuts].forEach((t, k, all) => split.push({ ...n, start: t, dur: (all[k + 1] ?? end) - t, phonemes: [] }));
+  }
   let prevIdx = -1;
   let prev: string[] = [];
-  for (const n of [...notes].sort((a, b) => a.start - b.start)) {
+  for (const n of split) {
     let idx = -1;
     for (let k = 0; k < s.length && s[k].start <= n.start + 1e-6; k++) idx = k;
     if (idx < 0) idx = 0;
@@ -194,6 +205,7 @@ function followSoprano(sop: Note[], notes: Note[]): void {
     prevIdx = idx;
     prev = n.phonemes;
   }
+  return split;
 }
 
 function main(): void {

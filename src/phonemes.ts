@@ -3,9 +3,14 @@ import type { Note, PhonemeSpec, Segment } from './types';
 type F4 = [number, number, number, number];
 const BW: F4 = [80, 90, 120, 200];
 
-function v(f: F4, mouth: string, bw: F4 = BW): PhonemeSpec {
-  return { vowel: true, f, bw, voice: 1, noise: 0, dur: 0, mouth };
+function v(f: F4, mouth: string, bw: F4 = BW, glide?: F4): PhonemeSpec {
+  return { vowel: true, f, bw, voice: 1, noise: 0, dur: 0, mouth, ...(glide ? { glide } : {}) };
 }
+// Diphthong end targets (Choir reference shows ~0.2 s glides part-way through the note).
+const G_IH: F4 = [390, 1990, 2550, 3400];
+const G_IY: F4 = [300, 2200, 2900, 3500];
+const G_UH: F4 = [400, 900, 2240, 3400];
+const G_UW: F4 = [320, 800, 2240, 3400];
 function c(f: F4, dur: number, voice: number, noise: number, extra: Partial<PhonemeSpec> = {}): PhonemeSpec {
   return { vowel: false, f, bw: [100, 120, 160, 250], voice, noise, dur, mouth: '=', ...extra };
 }
@@ -29,15 +34,15 @@ export const PHONEMES: Record<string, PhonemeSpec> = {
   AE: v([660, 1720, 2410, 3400], 'O'),
   AH: v([640, 1190, 2390, 3400], 'O'),
   AO: v([570, 840, 2410, 3400], 'O'),
-  AW: v([700, 1100, 2450, 3400], 'O'),
-  AY: v([720, 1200, 2450, 3400], 'O'),
+  AW: v([700, 1220, 2450, 3400], 'O', BW, G_UH),
+  AY: v([720, 1200, 2450, 3400], 'O', BW, G_IH),
   EH: v([530, 1840, 2480, 3400], '-'),
   ER: v([490, 1350, 1690, 3400], '-'),
-  EY: v([480, 1950, 2500, 3400], '-'),
+  EY: v([480, 1850, 2500, 3400], '-', BW, G_IY),
   IH: v([390, 1990, 2550, 3400], '-'),
   IY: v([270, 2290, 3010, 3600], '-'),
-  OW: v([450, 880, 2430, 3400], 'o'),
-  OY: v([480, 880, 2440, 3400], 'o'),
+  OW: v([500, 1000, 2430, 3400], 'o', BW, G_UW),
+  OY: v([480, 880, 2440, 3400], 'o', BW, G_IH),
   UH: v([440, 1020, 2240, 3400], 'o'),
   UW: v([300, 870, 2240, 3400], 'o'),
   UE: v([280, 1700, 2150, 3400], 'o'),

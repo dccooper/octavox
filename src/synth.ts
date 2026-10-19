@@ -1,4 +1,4 @@
-import type { Note } from './types';
+import type { Note, PhonemeSpec } from './types';
 import { phoneme, segmentNote } from './phonemes';
 
 export interface VoiceOpts {
@@ -17,18 +17,20 @@ const BURST_GAIN = 2;
 const RELEASE_FRIC = 0.5; // frication level after the burst, relative to the stop's noise
 const VOICE_BAR = 0.1; // voiced-stop closure level
 const ASP = 0.03; // aspiration (voice onset time) after voiceless stops
-const ASP_LEVEL = 0.175; // halved with NOISE_GAIN
+const ASP_LEVEL = 0.02; // scaled with NOISE_GAIN
+const GLIDE_AT = 0.35; // diphthong glide starts at this fraction of the vowel...
+const GLIDE_LEN = 0.2; // ...and lasts this long (s), capped at 40% of the vowel
 const BLOCK = 16; // samples between resonator coefficient updates
 const GAIN = 0.12;
-const NOISE_GAIN = 0.45; // noise RMS after band normalisation (halved 2026-10-19 by ear: less hiss)
+const NOISE_GAIN = 0.05; // noise RMS after band normalisation (Choir reference: consonants are gaps + faint ticks, not hiss)
 const VOICE_TARGET = 1.6; // vowel output RMS (pre-GAIN) the voice AGC converges to
 const AGC_TAU = 0.06; // seconds; adapts during settled vowels only
 const TP = 0.4; // glottal rise fraction
 const TN = 0.16; // glottal fall fraction
 const VIB_HZ = 5.5;
 const VIB_CENTS = 30;
-const VIB_START = 0.2;
-const VIB_FADE = 0.2;
+const VIB_START = 0.6; // Choir reference: straight tone first, vibrato only on long notes
+const VIB_FADE = 0.5;
 
 // Scratch state, reused across calls (no per-sample allocation).
 const rc = new Float64Array(4); // resonator a
@@ -36,6 +38,7 @@ const rb = new Float64Array(4);
 const rcc = new Float64Array(4);
 const y1 = new Float64Array(4);
 const y2 = new Float64Array(4);
+const cf = new Float64Array(4); // current target formants
 
 // Frication band-pass (RBJ constant-peak biquad), scaled to unit output power for white noise.
 const bq = new Float64Array(5); // b0, b2 (b1 = 0), a1, a2, gain
@@ -55,6 +58,14 @@ function setBand(centre: number, width: number, sr: number): void {
     p += (nr * nr + ni * ni) / (dr * dr + di * di);
   }
   bq[0] = b0; bq[1] = -b0; bq[2] = a1; bq[3] = a2; bq[4] = 1 / Math.sqrt(p / N);
+}
+
+/** Target formants of a phoneme `ts` seconds into its segment (diphthongs glide toward `glide`). */
+export function formantsAt(spec: PhonemeSpec, ts: number, segLen: number, outF: Float64Array = new Float64Array(4)): Float64Array {
+  const g = spec.glide;
+  const gl = g ? Math.min(1, Math.max(0, (ts - GLIDE_AT * segLen) / Math.min(GLIDE_LEN, 0.4 * segLen))) : 0;
+  for (let k = 0; k < 4; k++) outF[k] = g ? spec.f[k] + (g[k] - spec.f[k]) * gl : spec.f[k];
+  return outF;
 }
 
 function glottal(p: number): number {
@@ -102,8 +113,11 @@ export function renderVoice(notes: Note[], opts: VoiceOpts): Float32Array {
         const prev = seg === 0 ? cur : specs[seg - 1];
         const ts = t - segs[seg].start;
         const a = seg === 0 ? 1 : Math.min(1, Math.max(0, ts / BLEND));
+        // Diphthongs: current target moves to `glide`; a previous diphthong ends on its glide.
+        formantsAt(cur, ts, segs[seg].end - segs[seg].start, cf);
+        const pf = prev.glide ?? prev.f;
         for (let k = 0; k < 4; k++) {
-          let f = (prev.f[k] + (cur.f[k] - prev.f[k]) * a) * scale;
+          let f = (pf[k] + (cf[k] - pf[k]) * a) * scale;
           if (f > fmax) f = fmax;
           if (f < 50) f = 50;
           const bw = prev.bw[k] + (cur.bw[k] - prev.bw[k]) * a;

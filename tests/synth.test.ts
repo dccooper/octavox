@@ -206,7 +206,7 @@ describe('renderVoice', () => {
     }
   });
 
-  it('fricatives: noise is audible and S sits higher than SH', () => {
+  it('fricatives: noise is present (faint, as in the Choir reference) and S sits higher than SH', () => {
     const stats = (c: string) => {
       const y = renderVoice([{ pitch: 60, start: 0, dur: 1, phonemes: [c, 'AA'] }], { ...base, duration: 1.2 });
       let e = 0, d = 0;
@@ -214,8 +214,8 @@ describe('renderVoice', () => {
       return { rms: Math.sqrt(e / 1500), hf: d / e };
     };
     const s = stats('S'), sh = stats('SH');
-    expect(s.rms).toBeGreaterThan(0.02);
-    expect(sh.rms).toBeGreaterThan(0.02);
+    expect(s.rms).toBeGreaterThan(0.002);
+    expect(sh.rms).toBeGreaterThan(0.002);
     expect(s.hf).toBeGreaterThan(1.2 * sh.hf);
     expect(s.hf).toBeGreaterThan(0.8); // not low-passed by F1/F2
   });

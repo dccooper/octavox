@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { renderVoice } from '../src/synth';
+import { renderVoice, formantsAt } from '../src/synth';
 import { phoneme, segmentNote } from '../src/phonemes';
 import type { Note } from '../src/types';
 
@@ -151,4 +151,85 @@ describe('crisp consonants', () => {
       centroid(t.buf, tt.closureEnd, tt.closureEnd + 0.015),
     );
   });
+});
+
+// Diphthongs glide (Choir reference shows ~0.2 s F2 glides inside "night", "holy").
+function bandCentroid(b: Float32Array, t0: number, t1: number, lo: number, hi: number): number {
+  const i0 = Math.round(t0 * SR), n = Math.round((t1 - t0) * SR);
+  let num = 0, den = 0;
+  for (let f = lo; f <= hi; f += 25) {
+    let re = 0, im = 0;
+    for (let k = 0; k < n; k++) {
+      const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * k) / (n - 1));
+      const a = (2 * Math.PI * f * k) / SR;
+      re += b[i0 + k] * w * Math.cos(a);
+      im -= b[i0 + k] * w * Math.sin(a);
+    }
+    const p = re * re + im * im;
+    num += f * p;
+    den += p;
+  }
+  return num / den;
+}
+
+describe('diphthongs', () => {
+  it.each([
+    ['AY', 400], // AA -> IH: F2 rises
+    ['EY', 150], // EH -> IY: F2 rises a little
+    ['OY', 400], // AO -> IH: F2 rises
+  ])('%s: F2 region rises by >= %d Hz from early to late in the note', (code, rise) => {
+    const note: Note = { pitch: 45, start: 0, dur: 1, phonemes: [code as string] };
+    const b = renderVoice([note], { sampleRate: SR, duration: 1.1, lofi: false, formantScale: 1 });
+    const early = bandCentroid(b, 0.1, 0.25, 700, 3000), late = bandCentroid(b, 0.8, 0.95, 700, 3000);
+    expect(late - early).toBeGreaterThanOrEqual(rise as number);
+  });
+
+  it.each([['AW'], ['OW']])('%s: F2 target falls (rounding) by >= 150 Hz across the glide', (code) => {
+    const spec = phoneme(code);
+    const early = formantsAt(spec, 0.1, 1)[1], late = formantsAt(spec, 0.9, 1)[1];
+    expect(late).toBeLessThanOrEqual(early - 150);
+  });
+
+  it('formantsAt: glide starts at 35% of the vowel and lasts <= 0.2 s (<= 40% of a short vowel)', () => {
+    const ay = phoneme('AY');
+    expect(formantsAt(ay, 0.3, 1)[1]).toBe(ay.f[1]);
+    expect(formantsAt(ay, 0.55, 1)[1]).toBe(ay.glide![1]);
+    expect(formantsAt(ay, 0.07 + 0.04, 0.2)[1]).toBeCloseTo((ay.f[1] + ay.glide![1]) / 2); // starts 0.07, lasts 0.08
+    expect(formantsAt(phoneme('AA'), 0.9, 1)[1]).toBe(phoneme('AA').f[1]);
+  });
+
+  it('monophthong AA stays put (|late - early| < 60 Hz)', () => {
+    const note: Note = { pitch: 45, start: 0, dur: 1, phonemes: ['AA'] };
+    const b = renderVoice([note], { sampleRate: SR, duration: 1.1, lofi: false, formantScale: 1 });
+    expect(Math.abs(bandCentroid(b, 0.8, 0.95, 700, 3000) - bandCentroid(b, 0.1, 0.25, 700, 3000))).toBeLessThan(60);
+  });
+});
+
+// Choir reference: straight tone at first, vibrato only on long notes (~1 s in).
+function f0At(b: Float32Array, t: number): number {
+  const i0 = Math.round(t * SR), n = 1024;
+  let bestLag = 0, best = -1;
+  for (let lag = 40; lag < 400; lag++) {
+    let xy = 0, xx = 0, yy = 0;
+    for (let k = 0; k < n; k++) { const x = b[i0 + k], y = b[i0 + k + lag]; xy += x * y; xx += x * x; yy += y * y; }
+    const r = xy / Math.sqrt(xx * yy + 1e-20);
+    if (r > best) { best = r; bestLag = lag; }
+  }
+  // parabolic refinement
+  const r = (lag: number) => { let xy = 0, xx = 0, yy = 0; for (let k = 0; k < n; k++) { const x = b[i0 + k], y = b[i0 + k + lag]; xy += x * y; xx += x * x; yy += y * y; } return xy / Math.sqrt(xx * yy + 1e-20); };
+  const a = r(bestLag - 1), c = r(bestLag + 1), d = (a - c) / (2 * (a - 2 * best + c));
+  return SR / (bestLag + d);
+}
+const cents = (a: number, b: number) => 1200 * Math.log2(a / b);
+
+describe('vibrato', () => {
+  const note: Note = { pitch: 57, start: 0, dur: 3, phonemes: ['AA'] };
+  const b = renderVoice([note], { sampleRate: SR, duration: 3.1, lofi: false, formantScale: 1 });
+  const spread = (t0: number, t1: number) => {
+    const f: number[] = [];
+    for (let t = t0; t < t1; t += 0.02) f.push(f0At(b, t));
+    return cents(Math.max(...f), Math.min(...f));
+  };
+  it('straight tone for the first 0.55 s (< 6 cents spread)', () => expect(spread(0.05, 0.55)).toBeLessThan(6));
+  it('vibrato present on a long note after 1.2 s (> 30 cents peak-to-peak)', () => expect(spread(1.2, 2.4)).toBeGreaterThan(30));
 });

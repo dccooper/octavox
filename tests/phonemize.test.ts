@@ -1,0 +1,141 @@
+import { describe, it, expect } from 'vitest';
+import { splitSyllables, ipaToCodes, applyLyrics, espeakIpa, phonemizeWord } from '../tools/phonemize';
+import { parseMidi, writeMidi } from '../src/midi';
+import type { Song } from '../src/types';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+let midiReady = true;
+try { parseMidi(writeMidi({ tracks: [], duration: 0 })); } catch (e) { if (/not implemented/.test(String(e))) midiReady = false; }
+const hasEspeak = spawnSync('espeak-ng', ['--version']).status === 0;
+
+// Swappable fake: real espeak when SUPERLITE_REAL=1, else a fixed dictionary.
+const FAKE: Record<string, string[]> = {
+  silent: ['S', 'AY', 'L', 'AH', 'N', 'T'],
+  night: ['N', 'AY', 'T'],
+};
+function pw(): (w: string) => string[] {
+  if (process.env.SUPERLITE_REAL === '1') return (w) => phonemizeWord(w, 'en');
+  return (w) => FAKE[w.toLowerCase()] ?? ['AA'];
+}
+
+const song = (n: number): Song => ({
+  tracks: [{ name: 'S', notes: Array.from({ length: n }, (_, i) => ({ pitch: 60, start: i, dur: 1, phonemes: [] })) }],
+  duration: n,
+});
+
+describe('splitSyllables', () => {
+  it('examples', () => {
+    expect(splitSyllables(['S', 'AY', 'L', 'AH', 'N', 'T'], 2)).toEqual([['S', 'AY'], ['L', 'AH', 'N', 'T']]);
+    expect(splitSyllables(['HH', 'OW', 'L', 'IY'], 3)).toEqual([['HH', 'OW'], ['L', 'IY'], ['IY']]);
+  });
+  it('test_two_consonants_between', () => {
+    expect(splitSyllables(['AA', 'N', 'T', 'AA'], 2)).toEqual([['AA', 'N'], ['T', 'AA']]);
+  });
+  it('test_more_vowels', () => {
+    expect(splitSyllables(['AA', 'B', 'IY', 'D', 'UW'], 2)).toEqual([['AA'], ['B', 'IY', 'D', 'UW']]);
+  });
+  it('adjacent vowels split between them; count 1 keeps all', () => {
+    expect(splitSyllables(['AA', 'IY'], 2)).toEqual([['AA'], ['IY']]);
+    expect(splitSyllables(['S', 'AY'], 1)).toEqual([['S', 'AY']]);
+  });
+  it('no vowels', () => {
+    expect(splitSyllables(['S', 'T'], 2)).toEqual([['S', 'T'], ['AA']]);
+  });
+});
+
+describe('ipaToCodes', () => {
+  it('basic', () => {
+    expect(ipaToCodes('ˈnaɪt')).toEqual(['N', 'AY', 'T']);
+    expect(ipaToCodes('θˈɔːt')).toEqual(['TH', 'AO', 'T']);
+    expect(ipaToCodes('sˈaɪlənt')).toEqual(['S', 'AY', 'L', 'AH', 'N', 'T']);
+  });
+  it('affricates and tie bars', () => {
+    expect(ipaToCodes('tʃ')).toEqual(['CH']);
+    expect(ipaToCodes('t͡ʃ')).toEqual(['CH']);
+    expect(ipaToCodes('dʒ')).toEqual(['JH']);
+    expect(ipaToCodes('tsaɪt')).toEqual(['T', 'S', 'AY', 'T']);
+    expect(ipaToCodes('pfɛ')).toEqual(['P', 'F', 'EH']);
+  });
+  it('german and swedish', () => {
+    expect(ipaToCodes('ɡɾˈyːn')).toEqual(['G', 'R', 'UE', 'N']);
+    expect(ipaToCodes('ʃˈøːn')).toEqual(['SH', 'OE', 'N']);
+    expect(ipaToCodes('bˈɔømə')).toEqual(['B', 'OY', 'M', 'AH']);
+    expect(ipaToCodes('fˈœnstər')).toEqual(['F', 'OE', 'N', 'S', 'T', 'AH', 'R']);
+    expect(ipaToCodes('sxˈʉk')).toEqual(['S', 'HH', 'UE', 'K']);
+    expect(ipaToCodes('ˈɪç')).toEqual(['IH', 'HH']);
+    expect(ipaToCodes('tˈanənbˌaʊm')).toEqual(['T', 'AA', 'N', 'AH', 'N', 'B', 'AW', 'M']);
+    expect(ipaToCodes('pfˈɛfɜ')).toEqual(['P', 'F', 'EH', 'F', 'ER']);
+    expect(ipaToCodes('rˈɪŋ')).toEqual(['R', 'IH', 'NG']);
+    expect(ipaToCodes('ʁɐ')).toEqual(['R', 'AH']);
+  });
+  it('diphthongs', () => {
+    expect(ipaToCodes('eɪ oʊ əʊ ɔɪ')).toEqual(['EY', 'OW', 'OW', 'OY']);
+  });
+  it('unknown symbol skipped with stderr warning', () => {
+    const orig = process.stderr.write.bind(process.stderr);
+    let out = '';
+    (process.stderr as any).write = (s: any) => { out += String(s); return true; };
+    try { expect(ipaToCodes('aʘb')).toEqual(['AA', 'B']); } finally { process.stderr.write = orig; }
+    expect(out).toContain('ʘ');
+  });
+});
+
+describe('applyLyrics', () => {
+  it('assigns syllables to notes in order', () => {
+    const out = applyLyrics(song(3), 'S: Si-lent night', (w) => FAKE[w.toLowerCase()] ?? ['AA']);
+    expect(out.tracks[0].notes.map((n) => n.phonemes)).toEqual([['S', 'AY'], ['L', 'AH', 'N', 'T'], ['N', 'AY', 'T']]);
+  });
+  it('word phonemized without hyphens, punctuation stripped', () => {
+    const seen: string[] = [];
+    const out = applyLyrics(song(3), 'S: Si-lent night,', (w) => { seen.push(w); return FAKE[w.toLowerCase()] ?? ['AA']; });
+    expect(seen).toEqual(['Silent', 'night']);
+    expect(out.tracks[0].notes.map((n) => n.phonemes)).toEqual([['S', 'AY'], ['L', 'AH', 'N', 'T'], ['N', 'AY', 'T']]);
+  });
+  it('does not mutate input; uses time order', () => {
+    const s = song(2);
+    s.tracks[0].notes.reverse();
+    const out = applyLyrics(s, 'S: silent night', pw());
+    expect(s.tracks[0].notes[0].phonemes).toEqual([]);
+    const byStart = [...out.tracks[0].notes].sort((a, b) => a.start - b.start);
+    expect(byStart[0].phonemes.length).toBeGreaterThan(0);
+    expect(byStart[0].start).toBe(0);
+  });
+  it('test_melisma', () => {
+    const out = applyLyrics(song(3), 'S: night _ _', (w) => FAKE[w] ?? ['AA']);
+    expect(out.tracks[0].notes.map((n) => n.phonemes)).toEqual([['N', 'AY', 'T'], ['AY'], ['AY']]);
+  });
+  it('part letters pick tracks; comments and blanks ignored; errors', () => {
+    const two: Song = { tracks: [song(1).tracks[0], { name: 'A', notes: [{ pitch: 55, start: 0, dur: 1, phonemes: [] }] }], duration: 1 };
+    const out = applyLyrics(two, '# c\n\nA: night\n', (w) => FAKE[w] ?? ['AA']);
+    expect(out.tracks[0].notes[0].phonemes).toEqual([]);
+    expect(out.tracks[1].notes[0].phonemes).toEqual(['N', 'AY', 'T']);
+    expect(() => applyLyrics(two, 'T: night', pw())).toThrow(/track/);
+    expect(() => applyLyrics(two, 'X: night', pw())).toThrow(/line 1/);
+  });
+});
+
+describe('espeak', () => {
+  it('test_espeak_missing', () => {
+    expect(() => espeakIpa('night', 'en', 'no-such-espeak-binary-xyz')).toThrow('espeak-ng not found');
+  });
+  it.skipIf(!hasEspeak)('real espeak output', () => {
+    expect(phonemizeWord('night', 'en')).toEqual(['N', 'AY', 'T']);
+  });
+});
+
+describe('cli', () => {
+  it.skipIf(!midiReady || !hasEspeak)('test_cli_roundtrip', async () => {
+    const { mkdtempSync, writeFileSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const dir = mkdtempSync(join(tmpdir(), 'phon-'));
+    writeFileSync(join(dir, 'in.mid'), writeMidi(song(3)));
+    writeFileSync(join(dir, 'l.txt'), 'S: Si-lent night\n');
+    const tool = fileURLToPath(new URL('../tools/phonemize.ts', import.meta.url));
+    const r = spawnSync('npx', ['tsx', tool, join(dir, 'in.mid'), join(dir, 'l.txt'), '--lang', 'en'], { encoding: 'buffer' });
+    expect(r.status).toBe(0);
+    const out = parseMidi(new Uint8Array(r.stdout));
+    expect(out.tracks[0].notes.map((n) => n.phonemes.join(' '))).toEqual(['S AY', 'L AH N T', 'N AY T']);
+  }, 60000);
+});

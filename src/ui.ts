@@ -3,9 +3,9 @@ import { allocate, DOLLS } from './choir';
 import { renderVoice } from './synth';
 import { mixdown, encodeWav } from './wav';
 import { drawDoll } from './art';
-import { segmentAt, gainsFor } from './player';
+import { segmentAt, gainsFor, loadErrorMessage, positionAt } from './player';
 import { segmentNote, mouthFor } from './phonemes';
-import type { Segment } from './types';
+import type { Segment, Song } from './types';
 
 const SR = 22050;
 
@@ -40,6 +40,8 @@ export function initUi(doc: Document): void {
   let offset = 0;
   let raf = 0;
   let loadId = 0;
+  let loading = false;
+  let starting = false;
 
   const names = () => cells.map((c) => c.name);
   const gains = () => gainsFor(names(), muted, solo);
@@ -88,8 +90,25 @@ export function initUi(doc: Document): void {
     stop(true);
     status.textContent = 'rendering…';
     const t0 = performance.now();
-    const res = await fetch(`/${sel.value}`);
-    const song = parseMidi(new Uint8Array(await res.arrayBuffer()));
+    loading = true;
+    playBtn.disabled = true;
+    wavBtn.disabled = true;
+    const file = sel.value;
+    let song: Song;
+    let httpStatus: number | undefined;
+    try {
+      const res = await fetch(`/${file}`);
+      httpStatus = res.status;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      song = parseMidi(new Uint8Array(await res.arrayBuffer()));
+    } catch (e) {
+      if (id !== loadId) return;
+      status.textContent = loadErrorMessage(file, e, httpStatus);
+      cells.forEach((c) => { c.buffer = new Float32Array(0); c.segs = []; c.labels = []; draw(c, ".", ""); });
+      loading = false;
+      return;
+    }
+    if (id !== loadId) return;
     const alloc = allocate(song);
     duration = song.duration;
     const next = DOLLS.map((d) => {
@@ -110,6 +129,9 @@ export function initUi(doc: Document): void {
     status.textContent = `rendered in ${ms} ms`;
     cells.forEach((c) => draw(c, '.', ''));
     applyGains();
+    loading = false;
+    playBtn.disabled = false;
+    wavBtn.disabled = false;
   }
 
   function stop(reset: boolean): void {
@@ -118,7 +140,7 @@ export function initUi(doc: Document): void {
       try { c.src?.stop(); } catch { /* already stopped */ }
       c.src = undefined;
     }
-    if (playing && ctx && !reset) offset = Math.min(duration, ctx.currentTime - startTime);
+    if (playing && ctx && !reset) offset = positionAt(ctx.currentTime, startTime, duration);
     if (reset) offset = 0;
     playing = false;
     playBtn.textContent = 'Play';
@@ -126,7 +148,7 @@ export function initUi(doc: Document): void {
 
   function tick(): void {
     if (!playing || !ctx) return;
-    const t = ctx.currentTime - startTime;
+    const t = positionAt(ctx.currentTime, startTime, Infinity);
     if (t >= duration) {
       stop(true);
       cells.forEach((c) => draw(c, '.', ''));
@@ -141,8 +163,12 @@ export function initUi(doc: Document): void {
   }
 
   async function play(): Promise<void> {
+    if (loading || starting || playing) return;
+    starting = true;
     if (!ctx) ctx = new AudioContext(); // created on user click (autoplay policy)
-    await ctx.resume();
+    const myLoad = loadId;
+    try { await ctx.resume(); } finally { starting = false; }
+    if (myLoad !== loadId || loading) return;
     const g = gains();
     cells.forEach((c, i) => {
       const buf = ctx!.createBuffer(1, Math.max(1, c.buffer.length), SR);
@@ -169,13 +195,14 @@ export function initUi(doc: Document): void {
   sel.addEventListener('change', () => void load());
   lofi.addEventListener('change', () => void load());
   wavBtn.addEventListener('click', () => {
+    if (loading) return;
     const mix = mixdown(cells.map((c) => c.buffer), gains());
     const blob = new Blob([encodeWav(mix, SR) as Uint8Array<ArrayBuffer>], { type: 'audio/wav' });
     const a = doc.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = sel.value.replace(/\.mid$/, '') + '.wav';
     a.click();
-    URL.revokeObjectURL(a.href);
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
 
   buildGrid();

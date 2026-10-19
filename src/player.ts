@@ -10,3 +10,15 @@ export function segmentAt(segs: Segment[], t: number): Segment | null {
   for (const s of segs) if (t >= s.start && t < s.end) return s;
   return null;
 }
+
+/** Human-readable load failure message (no stack, no HTML). */
+export function loadErrorMessage(file: string, err: unknown, httpStatus?: number): string {
+  if (httpStatus !== undefined && httpStatus !== 200) return `Could not load ${file} (HTTP ${httpStatus})`;
+  const why = err instanceof Error ? err.message : String(err);
+  return `Could not load ${file}: ${why}`;
+}
+
+/** Playback position in song seconds, clamped to [0, duration]. */
+export function positionAt(now: number, startTime: number, duration: number): number {
+  return Math.max(0, Math.min(duration, now - startTime));
+}

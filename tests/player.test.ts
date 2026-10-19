@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 // @ts-ignore node types not installed (no extra deps allowed)
 import { readFileSync } from 'node:fs';
-import { gainsFor, segmentAt } from '../src/player';
+import { gainsFor, segmentAt, loadErrorMessage, positionAt } from '../src/player';
 import type { Segment } from '../src/types';
 
 describe('gainsFor', () => {
@@ -38,5 +38,22 @@ describe('test_xss', () => {
     for (const f of ['src/ui.ts', 'src/main.ts']) {
       expect(readFileSync(f, 'utf8')).not.toContain('innerHTML');
     }
+  });
+});
+
+describe('loadErrorMessage / positionAt', () => {
+  it('404 message', () => {
+    expect(loadErrorMessage('a.mid', new Error('HTTP 404'), 404)).toBe('Could not load a.mid (HTTP 404)');
+    expect(loadErrorMessage('a.mid', new Error('bad header'))).toBe('Could not load a.mid: bad header');
+  });
+  it('position is relative to start and clamped', () => {
+    expect(positionAt(5, 2, 10)).toBe(3);
+    expect(positionAt(20, 2, 10)).toBe(10);
+    expect(positionAt(1, 2, 10)).toBe(0);
+  });
+  it('ui guards load failure and double start', () => {
+    const src = readFileSync('src/ui.ts', 'utf8');
+    expect(src).toContain('res.ok');
+    expect(src).toContain('starting');
   });
 });

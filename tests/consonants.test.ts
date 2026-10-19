@@ -233,3 +233,20 @@ describe('vibrato', () => {
   it('straight tone for the first 0.55 s (< 6 cents spread)', () => expect(spread(0.05, 0.55)).toBeLessThan(6));
   it('vibrato present on a long note after 1.2 s (> 30 cents peak-to-peak)', () => expect(spread(1.2, 2.4)).toBeGreaterThan(30));
 });
+
+// Choir reference: syllables that start with a consonant are detached by a short gap
+// (fits the reference's level dynamics: 40 ms gives 10.1 dB vs 10.3 dB 10-90% spread).
+describe('articulation gaps', () => {
+  const two = (second: string[]) => renderVoice(
+    [{ pitch: 57, start: 0, dur: 1, phonemes: ['AA'] }, { pitch: 57, start: 1, dur: 1, phonemes: second }],
+    { sampleRate: SR, duration: 2.2, lofi: false, formantScale: 1 },
+  );
+  it('a note before a consonant-onset note ends ~40 ms early (>= 6 dB dip just before the boundary)', () => {
+    const gap = two(['N', 'AY']), legato = two(['AA']);
+    expect(db(rms(gap, 0.975, 1.0), rms(legato, 0.975, 1.0))).toBeLessThanOrEqual(-6);
+  });
+  it('vowel-onset (melisma) notes stay legato', () => {
+    const b = two(['AA']);
+    expect(db(rms(b, 0.975, 1.0), rms(b, 0.5, 0.9))).toBeGreaterThan(-3);
+  });
+});

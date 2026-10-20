@@ -9,7 +9,7 @@ const PITCH = 57; // A3, 220 Hz
 
 function render(phonemes: string[], lofi = false): { buf: Float32Array; note: Note } {
   const note: Note = { pitch: PITCH, start: 0, dur: 1, phonemes };
-  return { buf: renderVoice([note], { sampleRate: SR, duration: 1.2, lofi, formantScale: 1 }), note };
+  return { buf: renderVoice([note], { sampleRate: SR, duration: 1.2, lofi, formantScale: 1, reverb: false }), note }; // dry: the reverb tail would fill closures (see choir-match-2.test.ts)
 }
 
 function rms(b: Float32Array, t0: number, t1: number): number {
@@ -179,7 +179,7 @@ describe('diphthongs', () => {
     ['OY', 400], // AO -> IH: F2 rises
   ])('%s: F2 region rises by >= %d Hz from early to late in the note', (code, rise) => {
     const note: Note = { pitch: 45, start: 0, dur: 1, phonemes: [code as string] };
-    const b = renderVoice([note], { sampleRate: SR, duration: 1.1, lofi: false, formantScale: 1 });
+    const b = renderVoice([note], { sampleRate: SR, duration: 1.1, lofi: false, formantScale: 1, reverb: false });
     const early = bandCentroid(b, 0.1, 0.25, 700, 3000), late = bandCentroid(b, 0.8, 0.95, 700, 3000);
     expect(late - early).toBeGreaterThanOrEqual(rise as number);
   });
@@ -190,18 +190,18 @@ describe('diphthongs', () => {
     expect(late).toBeLessThanOrEqual(early - 150);
   });
 
-  it('formantsAt: glide starts at 35% of the vowel, lasts <= 0.2 s (<= 40% of a short vowel), goes 75% of the way', () => {
+  it('formantsAt: glide starts at 50% of the vowel, lasts <= 0.15 s (<= 40% of a short vowel), goes 75% of the way', () => {
     const ay = phoneme('AY');
     const at = (frac: number) => ay.f[1] + frac * (ay.glide![1] - ay.f[1]);
-    expect(formantsAt(ay, 0.3, 1)[1]).toBe(ay.f[1]);
-    expect(formantsAt(ay, 0.55, 1)[1]).toBeCloseTo(at(0.75)); // softened: Choir reference 2 kHz band
-    expect(formantsAt(ay, 0.07 + 0.04, 0.2)[1]).toBeCloseTo(at(0.375)); // starts 0.07, lasts 0.08
+    expect(formantsAt(ay, 0.45, 1)[1]).toBe(ay.f[1]);
+    expect(formantsAt(ay, 0.65, 1)[1]).toBeCloseTo(at(0.75)); // softened: Choir reference 2 kHz band
+    expect(formantsAt(ay, 0.1 + 0.04, 0.2)[1]).toBeCloseTo(at(0.375)); // starts 0.1, lasts 0.08
     expect(formantsAt(phoneme('AA'), 0.9, 1)[1]).toBe(phoneme('AA').f[1]);
   });
 
   it('monophthong AA stays put (|late - early| < 60 Hz)', () => {
     const note: Note = { pitch: 45, start: 0, dur: 1, phonemes: ['AA'] };
-    const b = renderVoice([note], { sampleRate: SR, duration: 1.1, lofi: false, formantScale: 1 });
+    const b = renderVoice([note], { sampleRate: SR, duration: 1.1, lofi: false, formantScale: 1, reverb: false });
     expect(Math.abs(bandCentroid(b, 0.8, 0.95, 700, 3000) - bandCentroid(b, 0.1, 0.25, 700, 3000))).toBeLessThan(60);
   });
 });
@@ -232,7 +232,7 @@ describe('vibrato', () => {
     return cents(Math.max(...f), Math.min(...f));
   };
   it('straight tone for the first 0.55 s (< 6 cents spread)', () => expect(spread(0.05, 0.55)).toBeLessThan(6));
-  it('vibrato present on a long note after 1.2 s (> 30 cents peak-to-peak)', () => expect(spread(1.2, 2.4)).toBeGreaterThan(30));
+  it('vibrato present on a long note after 1.2 s (> 60 cents peak-to-peak; 40 cents deep at 3 s)', () => expect(spread(1.2, 2.4)).toBeGreaterThan(60));
 });
 
 // Choir reference: syllables that start with a consonant are detached by a short gap
@@ -253,7 +253,8 @@ describe('articulation gaps', () => {
 });
 
 // Choir reference has a 4 kHz band ~12 dB stronger than four formants give: a fixed
-// parallel F5 (Klatt) at 4 kHz, fitted to the reference spectrum.
+// parallel F5 (Klatt), fitted to the reference spectrum (4 kHz at first; 3.7 kHz once F3/F4 became
+// shared, choir-match-2).
 describe('fifth formant', () => {
   function bandPower(b: Float32Array, lo: number, hi: number): number {
     const i0 = Math.round(0.15 * SR), n = Math.round(0.3 * SR);
@@ -271,11 +272,11 @@ describe('fifth formant', () => {
     return s;
   }
   for (const v of ['AA', 'IY', 'UW', 'EH']) {
-    it(`${v}: 3.85-4.15 kHz is >= 10 dB above 4.35-4.65 kHz (pitches 50/57/64)`, () => {
+    it(`${v}: 3.55-3.85 kHz is >= 10 dB above 4.35-4.65 kHz (pitches 50/57/64)`, () => {
       let peakP = 0, aboveP = 0;
       for (const pitch of [50, 57, 64]) {
         const b = renderVoice([{ pitch, start: 0, dur: 1, phonemes: [v] }], { sampleRate: SR, duration: 1.2, lofi: false, formantScale: 1 });
-        peakP += bandPower(b, 3850, 4150);
+        peakP += bandPower(b, 3550, 3850);
         aboveP += bandPower(b, 4350, 4650);
       }
       expect(10 * Math.log10(peakP / aboveP)).toBeGreaterThanOrEqual(10);

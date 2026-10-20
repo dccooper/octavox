@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { PHONEMES, phoneme, segmentNote, mouthFor } from '../src/phonemes';
+import { PHONEMES, phoneme, segmentNote, mouthFor, VOWEL_F3, VOWEL_F4 } from '../src/phonemes';
 
 const VOWELS = 'AA AE AH AO AW AY EH ER EY IH IY OW OY UH UW UE OE'.split(' ');
 const CONS = 'B CH D DH F G HH JH K L M N NG P R S SH T TH V W Y Z ZH'.split(' ');
@@ -27,7 +27,7 @@ describe('phonemes', () => {
     expect(mouthFor(null)).toBe('.');
   });
   it('e.g. phoneme', () => {
-    expect(phoneme('AA')).toEqual({ vowel: true, f: [730, 1090, 2440, 3400], bw: [80, 90, 120, 200], voice: 1, noise: 0, dur: 0, mouth: 'O' });
+    expect(phoneme('AA')).toEqual({ vowel: true, f: [730, 1090, VOWEL_F3, VOWEL_F4], bw: [80, 90, 120, 350], voice: 1, noise: 0, dur: 0, mouth: 'O' });
     expect(phoneme('QQ')).toEqual(phoneme('AA'));
   });
   it('durations and noise', () => {

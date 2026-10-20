@@ -1,9 +1,9 @@
 import { parseMidi } from './midi';
 import { allocate, DOLLS } from './choir';
-import { renderVoice } from './synth';
+import { renderVoice, REVERB_T60 } from './synth';
 import { mixdown, encodeWav } from './wav';
 import { drawDoll } from './art';
-import { segmentAt, gainsFor, loadErrorMessage, positionAt } from './player';
+import { segmentAt, gainsFor, loadErrorMessage, positionAt, MASTER_GAIN } from './player';
 import { segmentNote, mouthFor } from './phonemes';
 import type { Segment, Song } from './types';
 
@@ -35,6 +35,7 @@ export function initUi(doc: Document): void {
   let cells: Cell[] = [];
   let duration = 0;
   let ctx: AudioContext | null = null;
+  let master: GainNode | null = null;
   let playing = false;
   let startTime = 0;
   let offset = 0;
@@ -110,7 +111,7 @@ export function initUi(doc: Document): void {
     }
     if (id !== loadId) return;
     const alloc = allocate(song);
-    duration = song.duration;
+    duration = song.duration + REVERB_T60; // room for the reverb tail after the last note
     const next = DOLLS.map((d, voice) => {
       const notes = alloc[d.name] ?? [];
       const buffer = renderVoice(notes, { sampleRate: SR, duration, lofi: lofi.checked, formantScale: d.formantScale, voice });
@@ -165,7 +166,12 @@ export function initUi(doc: Document): void {
   async function play(): Promise<void> {
     if (loading || starting || playing) return;
     starting = true;
-    if (!ctx) ctx = new AudioContext(); // created on user click (autoplay policy)
+    if (!ctx) { // created on user click (autoplay policy)
+      ctx = new AudioContext();
+      master = ctx.createGain();
+      master.gain.value = MASTER_GAIN;
+      master.connect(ctx.destination);
+    }
     const myLoad = loadId;
     try { await ctx.resume(); } finally { starting = false; }
     if (myLoad !== loadId || loading) return;
@@ -177,7 +183,7 @@ export function initUi(doc: Document): void {
       src.buffer = buf;
       const gain = ctx!.createGain();
       gain.gain.value = g[i];
-      src.connect(gain).connect(ctx!.destination);
+      src.connect(gain).connect(master!);
       src.start(0, offset);
       c.src = src;
       c.gain = gain;

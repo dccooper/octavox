@@ -7,9 +7,10 @@ export interface VoiceOpts {
   lofi: boolean;
   formantScale: number;
   voice?: number; // doll index 0-7: fixed ensemble offsets (see ensemble())
+  reverb?: boolean; // small per-voice room reverb (default on)
 }
 
-const ATTACK = 0.02; // voicing only: noise and bursts start at full level
+const ATTACK = 0.08; // voicing only (Choir videos: 10-90% in ~70 ms); noise and bursts start at full level
 const RELEASE = 0.05;
 const BLEND = 0.03;
 const STOP_BLEND = 0.005; // amplitude blend into/out of stops, so closures are really silent
@@ -19,8 +20,8 @@ const RELEASE_FRIC = 0.5; // frication level after the burst, relative to the st
 const VOICE_BAR = 0.1; // voiced-stop closure level
 const ASP = 0.03; // aspiration (voice onset time) after voiceless stops
 const ASP_LEVEL = 0.02; // scaled with NOISE_GAIN
-const GLIDE_AT = 0.35; // diphthong glide starts at this fraction of the vowel...
-const GLIDE_LEN = 0.2; // ...and lasts this long (s), capped at 40% of the vowel
+const GLIDE_AT = 0.5; // diphthong glide starts at this fraction of the vowel (Choir videos)...
+const GLIDE_LEN = 0.15; // ...and lasts this long (s), capped at 40% of the vowel
 const GLIDE_DEPTH = 0.75; // fraction of the way to the glide target (Choir reference: softer 2 kHz band)
 const ARTIC = 0.04; // gap before a consonant-onset note (Choir reference sings slightly detached)
 const BLOCK = 16; // samples between resonator coefficient updates
@@ -30,7 +31,7 @@ const VOICE_TARGET = 1.6; // vowel output RMS (pre-GAIN) the voice AGC converges
 const AGC_TAU = 0.06; // seconds; adapts during settled vowels only
 const TP = 0.4; // glottal rise fraction
 const TN = 0.16; // glottal fall fraction
-const VIB_HZ = 5.5;
+const VIB_HZ = 6; // Choir videos: 6 Hz vibrato
 // Phrasing: arc over each phrase, slight accent on long notes, breath before the next phrase.
 const PHRASE_GAP = 0.1; // a rest this long ends a phrase
 const PHRASE_LONG = 2; // ...as does a note this many times the median length
@@ -40,17 +41,19 @@ const BREATH = 0.12;
 // Ensemble: fixed per-doll offsets so eight voices don't sound like one copied.
 const ENS_CENTS = [-4, 3, -2, 4, -3, 2, -5, 1];
 const ENS_DELAY = [0, 0.007, 0.003, 0.011, 0.005, 0.009, 0.002, 0.012];
-const ENS_VIB = [5.4, 5.7, 5.3, 5.6, 5.5, 5.8, 5.2, 5.65];
+const ENS_VIB = [5.85, 6.1, 5.82, 6.05, 5.9, 6.15, 5.95, 6]; // within +-0.2 Hz of VIB_HZ
 const ANTIC = 0.04; // anticipatory coarticulation: last 40 ms of a vowel before a consonant...
 const ANTIC_DEPTH = 0.4; // ...moves F1-F3 this far toward it
-const VIB_CENTS = 30;
+// Vibrato depth (peak-to-centre) grows with note length: 15 cents up to 1.5 s, 40 cents from 3 s (Choir videos).
+const VIB_CENTS_SHORT = 15, VIB_CENTS_LONG = 40, VIB_SHORT_DUR = 1.5, VIB_LONG_DUR = 3;
 const VIB_START = 0.6; // Choir reference: straight tone first, vibrato only on long notes
 const VIB_FADE = 0.5;
-// Fixed fifth formant on a parallel branch (Klatt), so it adds energy near 4 kHz without
-// lifting F3/F4 like a cascade stage would. Grid-fitted to the Choir reference spectrum.
-const F5_HZ = 4000;
+// Fixed fifth formant on a parallel branch (Klatt), so it adds energy near the top without
+// lifting F3/F4 like a cascade stage would. Grid-fitted to the Choir reference spectrum with the
+// shared vowel F3/F4 (choir-match-2): it moved from 4.0 to 3.7 kHz and got stronger.
+const F5_HZ = 3700;
 const F5_BW = 200;
-const F5_GAIN = 0.03;
+const F5_GAIN = 0.045;
 
 // Scratch state, reused across calls (no per-sample allocation).
 const rc = new Float64Array(4); // resonator a
@@ -105,6 +108,12 @@ export function phraseShape(notes: Note[]): { gain: number; dur: number }[] {
     first = i + 1;
   });
   return out;
+}
+
+/** Vibrato depth in cents (peak to centre) for a note of `dur` seconds. */
+export function vibratoCents(dur: number): number {
+  const k = Math.min(1, Math.max(0, (dur - VIB_SHORT_DUR) / (VIB_LONG_DUR - VIB_SHORT_DUR)));
+  return VIB_CENTS_SHORT + (VIB_CENTS_LONG - VIB_CENTS_SHORT) * k;
 }
 
 /** Fixed per-doll offsets: pitch (cents), onset delay (s), vibrato rate (Hz). Neutral when undefined. */
@@ -196,6 +205,7 @@ export function renderVoice(notes: Note[], opts: VoiceOpts): Float32Array {
     let adapt = false;
     let ms = VOICE_TARGET * VOICE_TARGET; // running mean-square of the voice branch
     const agcA = 1 / (AGC_TAU * sr);
+    const vibDepth = vibratoCents(note.dur);
 
     for (let i = i0; i < i1; i++) {
       const t = i / sr;
@@ -245,7 +255,7 @@ export function renderVoice(notes: Note[], opts: VoiceOpts): Float32Array {
         // vibrato
         const tn = t - note.start;
         const fade = Math.min(1, Math.max(0, (tn - VIB_START) / VIB_FADE));
-        const cents = VIB_CENTS * fade * Math.sin(2 * Math.PI * ens.vibHz * tn);
+        const cents = vibDepth * fade * Math.sin(2 * Math.PI * ens.vibHz * tn);
         dphase = (cents === 0 ? f0 : f0 * Math.pow(2, cents / 1200)) / sr;
       }
 
@@ -289,9 +299,45 @@ export function renderVoice(notes: Note[], opts: VoiceOpts): Float32Array {
     }
   }
 
+  if (opts.reverb !== false) reverb(out, sr); // before the soft clip, which keeps the sum within +-1
   for (let i = 0; i < total; i++) out[i] = Math.tanh(out[i]);
   if (opts.lofi) bandLimit(out, sr); // after the soft clip, so no new harmonics above the cutoff
   return out;
+}
+
+// Reverb (Choir applies one in each doll, set by CC4): a small Schroeder room, in-house.
+// Four parallel damped combs (feedback set so each decays 60 dB in REVERB_T60), then two
+// series all-passes; the wet signal is added to the dry one. Decay and level fitted to the
+// tail after the last note of the reference recording.
+export const REVERB_T60 = 0.9; // seconds to -60 dB
+const REVERB_WET = 0.2; // wet gain relative to the dry voice
+const COMB_MS = [22.27, 26.62, 30.98, 33.24]; // chosen so the tail decays smoothly, without flutter
+const COMB_DAMP = 0.3; // one-pole low-pass in the comb feedback: highs die faster, like a room
+const AP_MS = [5, 1.7];
+const AP_G = 0.7;
+function reverb(x: Float32Array, sr: number): void {
+  const [l0, l1, l2, l3] = COMB_MS.map((ms) => Math.max(1, Math.round((ms / 1000) * sr)));
+  const gain = (n: number) => Math.pow(10, (-3 * n) / sr / REVERB_T60); // -60 dB after T60
+  const g0 = gain(l0), g1 = gain(l1), g2 = gain(l2), g3 = gain(l3);
+  const b0 = new Float64Array(l0), b1 = new Float64Array(l1), b2 = new Float64Array(l2), b3 = new Float64Array(l3);
+  let i0 = 0, i1 = 0, i2 = 0, i3 = 0; // ring positions
+  let p0 = 0, p1 = 0, p2 = 0, p3 = 0; // damping filter states
+  const [m0, m1] = AP_MS.map((ms) => Math.max(1, Math.round((ms / 1000) * sr)));
+  const a0 = new Float64Array(m0), a1 = new Float64Array(m1);
+  let j0 = 0, j1 = 0;
+  const keep = 1 - COMB_DAMP;
+  for (let i = 0; i < x.length; i++) {
+    const dry = x[i];
+    const o0 = b0[i0], o1 = b1[i1], o2 = b2[i2], o3 = b3[i3];
+    p0 = o0 * keep + p0 * COMB_DAMP; b0[i0] = dry + p0 * g0; if (++i0 === l0) i0 = 0;
+    p1 = o1 * keep + p1 * COMB_DAMP; b1[i1] = dry + p1 * g1; if (++i1 === l1) i1 = 0;
+    p2 = o2 * keep + p2 * COMB_DAMP; b2[i2] = dry + p2 * g2; if (++i2 === l2) i2 = 0;
+    p3 = o3 * keep + p3 * COMB_DAMP; b3[i3] = dry + p3 * g3; if (++i3 === l3) i3 = 0;
+    let w = (o0 + o1 + o2 + o3) * 0.25;
+    const d0 = a0[j0], v0 = w + AP_G * d0; a0[j0] = v0; w = d0 - AP_G * v0; if (++j0 === m0) j0 = 0;
+    const d1 = a1[j1], v1 = w + AP_G * d1; a1[j1] = v1; w = d1 - AP_G * v1; if (++j1 === m1) j1 = 0;
+    x[i] = dry + REVERB_WET * w;
+  }
 }
 
 // "Lofi" = the Choir playback chain, fitted to the reference recording: a clean, steep

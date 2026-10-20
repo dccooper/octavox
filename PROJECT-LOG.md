@@ -54,6 +54,8 @@
 - **Chords inside one part** (2026-10-19): only one note per start time keeps its lyric through MIDI, so the import keeps the top note.
 - **Opera full scores** (2026-10-19): the chorus is spread over named tracks among instruments and soloists, and starts after a long solo. Take tracks named exactly Soprano/Alto/Tenor/Bass and trim leading silence.
 
+- **Stale fit baselines** (2026-10-20): the 2.3 dB band error in `choir-reference-match.md` no longer reproduced (HEAD measured 2.88 dB), because later features (phrasing, ensemble) had moved the sound. Re-measure the baseline before every fit; never trust a number from an old doc.
+
 ### Patterns That Worked
 
 - **Measure against a reference before tuning by ear.** Spectrogram plus band levels got the band error from ~6 dB to 2.3 dB in a few rounds. Ear rounds alone flip-flopped.
@@ -61,6 +63,7 @@
 - **Renders for the user to A/B.** The user's ear catches what tests can't ("sounds right, phonemes wrong", "words get ahead"). Always leave old/new WAVs for a listen before merging a sound change.
 - **Wayback Machine for blocked sites.** `web.archive.org/cdx/search/cdx?url=…/*` lists files; `web.archive.org/web/<ts>id_/<url>` fetches the raw bytes. Rate-limited: retry in the background with sleeps.
 - **Gate tests registered conditionally, not skipped.** The homophony gate only runs for songs without their own A/T/B words, so no test shows as bypassed.
+- **Research subagents by track, synthesised centrally** (2026-10-20): five parallel agents (Haiku for plain fetching, Sonnet for judgment) turned up the teardown, the CC tables and the video measurements in ~10 minutes. One owner's GitHub notes (Choirama) beat all the official sources.
 - **Small, direct user questions with a recommended option** settled every scope choice in one round.
 
 ### Things to Avoid

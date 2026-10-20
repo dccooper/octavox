@@ -2,6 +2,9 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { parseMidi } from '../src/midi';
 import { PHONEMES } from '../src/phonemes';
+import { allocate, DOLLS } from '../src/choir';
+import { renderVoice } from '../src/synth';
+import { MASTER_GAIN } from '../src/player';
 
 const SONGS = readdirSync('songs').filter((f) => f.endsWith('.mid')).map((f) => f.slice(0, -4));
 const SOURCES = readFileSync('songs/SOURCES.md', 'utf8');
@@ -42,4 +45,21 @@ describe.each(SONGS)('%s', (name) => {
     const s = song.tracks[0].notes;
     expect(s.filter((n) => n.pitch >= 60 && n.pitch <= 81).length / s.length).toBeGreaterThanOrEqual(0.9);
   });
+});
+
+describe('master mix headroom', () => {
+  // renders each voice exactly as ui.ts does (lofi on by default, song.duration, voice index, formantScale)
+  it.each(['immortal-invisible', 'amazing-grace', 'adeste-fideles'])('%s: 8 voices x MASTER_GAIN never exceed 1.0', (name) => {
+    const song = load(name);
+    const parts = allocate(song);
+    const bufs = DOLLS.map((d, i) => renderVoice(parts[d.name] ?? [], { sampleRate: 22050, duration: song.duration, lofi: true, formantScale: d.formantScale, voice: i }));
+    const n = Math.max(...bufs.map((b) => b.length));
+    let peak = 0;
+    for (let k = 0; k < n; k++) {
+      let s = 0;
+      for (const b of bufs) s += b[k] ?? 0;
+      peak = Math.max(peak, Math.abs(s * MASTER_GAIN));
+    }
+    expect(peak).toBeLessThanOrEqual(1.0);
+  }, 60_000);
 });

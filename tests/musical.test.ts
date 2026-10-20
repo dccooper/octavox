@@ -38,13 +38,13 @@ describe('phraseShape', () => {
 });
 
 describe('ensemble', () => {
-  it('voice undefined is neutral', () => expect(ensemble(undefined)).toEqual({ cents: 0, delay: 0, vibHz: 5.5 }));
+  it('voice undefined is neutral', () => expect(ensemble(undefined)).toEqual({ cents: 0, delay: 0, vibHz: 6 }));
   it('8 dolls: small, distinct offsets', () => {
     const e = [0, 1, 2, 3, 4, 5, 6, 7].map(ensemble);
     for (const x of e) {
       expect(Math.abs(x.cents)).toBeLessThanOrEqual(5);
       expect(x.delay >= 0 && x.delay <= 0.012).toBe(true);
-      expect(Math.abs(x.vibHz - 5.5)).toBeLessThanOrEqual(0.3);
+      expect(Math.abs(x.vibHz - 6)).toBeLessThanOrEqual(0.2 + 1e-9);
     }
     expect(new Set(e.map((x) => JSON.stringify(x))).size).toBe(8);
   });

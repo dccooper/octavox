@@ -22,3 +22,6 @@ export function loadErrorMessage(file: string, err: unknown, httpStatus?: number
 export function positionAt(now: number, startTime: number, duration: number): number {
   return Math.max(0, Math.min(duration, now - startTime));
 }
+
+/** Master gain before the destination: measured, 1/√8 keeps the 8-voice sum under 1.0 for all 44 songs (worst 0.76). */
+export const MASTER_GAIN = 1 / Math.sqrt(8);

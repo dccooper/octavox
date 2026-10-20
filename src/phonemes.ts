@@ -1,16 +1,22 @@
 import type { Note, PhonemeSpec, Segment } from './types';
 
 type F4 = [number, number, number, number];
-const BW: F4 = [80, 90, 120, 200];
+// Choir videos: every vowel has the same upper formants (peaks near 2.78 and 3.7 kHz); only F1 and F2 move.
+// Values fitted to the reference spectrum (choir-match-2.md).
+export const VOWEL_F3 = 2780;
+export const VOWEL_F4 = 3700;
+const VOWEL_BW3 = 120;
+const VOWEL_BW4 = 350; // F4 wider than before (fitted)
+const BW: F4 = [80, 90, VOWEL_BW3, VOWEL_BW4];
 
 function v(f: F4, mouth: string, bw: F4 = BW, glide?: F4): PhonemeSpec {
   return { vowel: true, f, bw, voice: 1, noise: 0, dur: 0, mouth, ...(glide ? { glide } : {}) };
 }
 // Diphthong end targets (Choir reference shows ~0.2 s glides part-way through the note).
-const G_IH: F4 = [390, 1990, 2550, 3400];
-const G_IY: F4 = [300, 2200, 2900, 3500];
-const G_UH: F4 = [400, 900, 2240, 3400];
-const G_UW: F4 = [320, 800, 2240, 3400];
+const G_IH: F4 = [390, 1990, VOWEL_F3, VOWEL_F4];
+const G_IY: F4 = [300, 2200, VOWEL_F3, VOWEL_F4];
+const G_UH: F4 = [400, 900, VOWEL_F3, VOWEL_F4];
+const G_UW: F4 = [320, 800, VOWEL_F3, VOWEL_F4];
 function c(f: F4, dur: number, voice: number, noise: number, extra: Partial<PhonemeSpec> = {}): PhonemeSpec {
   return { vowel: false, f, bw: [100, 120, 160, 250], voice, noise, dur, mouth: '=', ...extra };
 }
@@ -30,23 +36,23 @@ const B_VEL: [number, number] = [2200, 1000]; // K G
 const NASAL_BW: F4 = [100, 400, 500, 600]; // wide upper formants: dark murmur
 
 export const PHONEMES: Record<string, PhonemeSpec> = {
-  AA: v([730, 1090, 2440, 3400], 'O'),
-  AE: v([660, 1720, 2410, 3400], 'O'),
-  AH: v([640, 1190, 2390, 3400], 'O'),
-  AO: v([570, 840, 2410, 3400], 'O'),
-  AW: v([700, 1220, 2450, 3400], 'O', BW, G_UH),
-  AY: v([720, 1200, 2450, 3400], 'O', BW, G_IH),
-  EH: v([530, 1840, 2480, 3400], '-'),
-  ER: v([490, 1350, 1690, 3400], '-'),
-  EY: v([480, 1850, 2500, 3400], '-', BW, G_IY),
-  IH: v([390, 1990, 2550, 3400], '-'),
-  IY: v([270, 2290, 3010, 3600], '-'),
-  OW: v([500, 1000, 2430, 3400], 'o', BW, G_UW),
-  OY: v([480, 880, 2440, 3400], 'o', BW, G_IH),
-  UH: v([440, 1020, 2240, 3400], 'o'),
-  UW: v([300, 870, 2240, 3400], 'o'),
-  UE: v([280, 1700, 2150, 3400], 'o'),
-  OE: v([420, 1500, 2300, 3400], 'o'),
+  AA: v([730, 1090, VOWEL_F3, VOWEL_F4], 'O'),
+  AE: v([660, 1720, VOWEL_F3, VOWEL_F4], 'O'),
+  AH: v([640, 1190, VOWEL_F3, VOWEL_F4], 'O'),
+  AO: v([570, 840, VOWEL_F3, VOWEL_F4], 'O'),
+  AW: v([700, 1220, VOWEL_F3, VOWEL_F4], 'O', BW, G_UH),
+  AY: v([720, 1200, VOWEL_F3, VOWEL_F4], 'O', BW, G_IH),
+  EH: v([530, 1840, VOWEL_F3, VOWEL_F4], '-'),
+  ER: v([490, 1350, 1690, VOWEL_F4], '-'),
+  EY: v([480, 1850, VOWEL_F3, VOWEL_F4], '-', BW, G_IY),
+  IH: v([390, 1990, VOWEL_F3, VOWEL_F4], '-'),
+  IY: v([270, 2290, VOWEL_F3, VOWEL_F4], '-'),
+  OW: v([500, 1000, VOWEL_F3, VOWEL_F4], 'o', BW, G_UW),
+  OY: v([480, 880, VOWEL_F3, VOWEL_F4], 'o', BW, G_IH),
+  UH: v([440, 1020, VOWEL_F3, VOWEL_F4], 'o'),
+  UW: v([300, 870, VOWEL_F3, VOWEL_F4], 'o'),
+  UE: v([280, 1700, VOWEL_F3, VOWEL_F4], 'o'),
+  OE: v([420, 1500, VOWEL_F3, VOWEL_F4], 'o'),
   // fricatives / affricates (noise)
   S: c([300, 1400, 5000, 6000], FR, 0, 1, { band: B_S }),
   SH: c([300, 1800, 3000, 5500], FR, 0, 1, { band: B_SH }),

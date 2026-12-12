@@ -55,3 +55,9 @@ describe('openQuotient', () => {
     }
   });
 });
+
+import { openQuotient as oqGuard } from '../src/synth';
+import { it as itG, expect as expectG } from 'vitest';
+itG('openQuotient stays finite for NaN/Infinity pitch', () => {
+  for (const m of [NaN, Infinity, -Infinity]) expectG(Number.isFinite(oqGuard(m))).toBe(true);
+});

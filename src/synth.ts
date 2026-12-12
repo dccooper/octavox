@@ -153,7 +153,7 @@ export function formantTarget(prev: PhonemeSpec | null, cur: PhonemeSpec, next: 
 const OQ_LO = 0.633; // at MIDI 48 and below
 const OQ_HI = 0.487; // at MIDI 72 and above
 export function openQuotient(midi: number): number {
-  const u = Math.min(1, Math.max(0, (midi - 48) / 24));
+  const u = Number.isFinite(midi) ? Math.min(1, Math.max(0, (midi - 48) / 24)) : 0.5;
   return OQ_LO + (OQ_HI - OQ_LO) * u;
 }
 

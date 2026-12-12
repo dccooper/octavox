@@ -1,0 +1,33 @@
+{"file": "tests/songjson.test.ts", "line": 63, "context": "songjson > test_unknown_code: expected [Function] to throw an error", "agent": "run_tests", "kind": "test-failure", "resolution": "open", "time": "10:03:11"}
+{"file": "tests/songjson.test.ts", "line": 66, "context": "songjson > test_not_object: expected [Function] to throw an error", "agent": "run_tests", "kind": "test-failure", "resolution": "open", "time": "10:03:11"}
+{"file": "tests/songjson.test.ts", "line": 72, "context": "songjson > test_override_examples: overrideFn is not a function", "agent": "run_tests", "kind": "test-failure", "resolution": "open", "time": "10:03:11"}
+{"file": "tests/songjson.test.ts", "line": 78, "context": "songjson > test_case: overrideFn is not a function", "agent": "run_tests", "kind": "test-failure", "resolution": "open", "time": "10:03:11"}
+{"file": "docs/plans/2026-12-12-song-import.md", "line": 69, "context": "seam T1↔T5: T1 Produces: musicxml.readMusicXml: no module found (file missing)", "agent": "pt_review", "kind": "exception", "confidence": "high", "resolution": "open", "time": "10:06:19"}
+{"file": "docs/plans/2026-12-12-song-import.md", "line": 85, "context": "seam T2↔T5: T2 Produces: abc.readAbc: no module found (file missing)", "agent": "pt_review", "kind": "exception", "confidence": "high", "resolution": "open", "time": "10:06:19"}
+{"file": "", "line": 0, "context": "verified: seam T4↔T5", "agent": "pt_review", "kind": "verified", "time": "10:06:19"}
+{"file": "docs/plans/2026-12-12-song-import.md", "line": 105, "context": "seam T3↔T5: T3 Produces: lines.inventory: no module found (file missing)", "agent": "pt_review", "kind": "exception", "confidence": "high", "resolution": "open", "time": "10:06:19"}
+{"file": "tests/abc.test.ts", "line": 0, "context": "run_tests full: 15 tests pass", "agent": "run_tests", "kind": "verified", "time": "10:07:13"}
+{"file": "tests/art.test.ts", "line": 0, "context": "run_tests full: 11 tests pass", "agent": "run_tests", "kind": "verified", "time": "10:07:13"}
+{"file": "tests/choir-match-2.test.ts", "line": 0, "context": "run_tests full: 33 tests pass", "agent": "run_tests", "kind": "verified", "time": "10:07:13"}
+{"file": "tests/choir.test.ts", "line": 0, "context": "run_tests full: 17 tests pass", "agent": "run_tests", "kind": "verified", "time": "10:07:13"}
+{"file": "tests/consonants.test.ts", "line": 0, "context": "run_tests full: 32 tests pass", "agent": "run_tests", "kind": "verified", "time": "10:07:13"}
+{"file": "tests/crisp.test.ts", "line": 0, "context": "run_tests full: 2 tests pass", "agent": "run_tests", "kind": "verified", "time": "10:07:13"}
+{"file": "tests/e2e.test.ts", "line": 0, "context": "run_tests full: 4 tests pass", "agent": "run_tests", "kind": "verified", "time": "10:07:13"}
+{"file": "tests/h1h2.test.ts", "line": 0, "context": "run_tests full: 6 tests pass", "agent": "run_tests", "kind": "verified", "time": "10:07:13"}
+{"file": "tests/import-e2e.test.ts", "line": 0, "context": "run_tests full: 3 tests pass", "agent": "run_tests", "kind": "verified", "time": "10:07:13"}
+{"file": "tests/import.test.ts", "line": 0, "context": "run_tests full: 8 tests pass", "agent": "run_tests", "kind": "verified", "time": "10:07:13"}
+{"file": "tests/leads.test.ts", "line": 0, "context": "run_tests full: 4 tests pass", "agent": "run_tests", "kind": "verified", "time": "10:07:13"}
+{"file": "tests/lines.test.ts", "line": 0, "context": "run_tests full: 13 tests pass", "agent": "run_tests", "kind": "verified", "time": "10:07:13"}
+{"file": "tests/measure.test.ts", "line": 0, "context": "run_tests full: 11 tests pass", "agent": "run_tests", "kind": "verified", "time": "10:07:13"}
+{"file": "tests/midi.test.ts", "line": 0, "context": "run_tests full: 16 tests pass", "agent": "run_tests", "kind": "verified", "time": "10:07:13"}
+{"file": "tests/musical.test.ts", "line": 0, "context": "run_tests full: 12 tests pass", "agent": "run_tests", "kind": "verified", "time": "10:07:13"}
+{"file": "tests/musicxml.test.ts", "line": 0, "context": "run_tests full: 15 tests pass", "agent": "run_tests", "kind": "verified", "time": "10:07:13"}
+{"file": "tests/phonemes.test.ts", "line": 0, "context": "run_tests full: 12 tests pass", "agent": "run_tests", "kind": "verified", "time": "10:07:13"}
+{"file": "tests/phonemize.test.ts", "line": 0, "context": "run_tests full: 36 tests pass", "agent": "run_tests", "kind": "verified", "time": "10:07:13"}
+{"file": "tests/player.test.ts", "line": 0, "context": "run_tests full: 10 tests pass", "agent": "run_tests", "kind": "verified", "time": "10:07:13"}
+{"file": "tests/song-cli.test.ts", "line": 0, "context": "run_tests full: 4 tests pass", "agent": "run_tests", "kind": "verified", "time": "10:07:13"}
+{"file": "tests/songjson.test.ts", "line": 0, "context": "run_tests full: 18 tests pass", "agent": "run_tests", "kind": "verified", "time": "10:07:13"}
+{"file": "tests/songs.test.ts", "line": 0, "context": "run_tests full: 253 tests pass", "agent": "run_tests", "kind": "verified", "time": "10:07:13"}
+{"file": "tests/synth.test.ts", "line": 0, "context": "run_tests full: 15 tests pass", "agent": "run_tests", "kind": "verified", "time": "10:07:13"}
+{"file": "tests/timing.test.ts", "line": 0, "context": "run_tests full: 9 tests pass", "agent": "run_tests", "kind": "verified", "time": "10:07:13"}
+{"file": "tests/wav.test.ts", "line": 0, "context": "run_tests full: 6 tests pass", "agent": "run_tests", "kind": "verified", "time": "10:07:13"}

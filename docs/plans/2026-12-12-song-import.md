@@ -15,6 +15,7 @@ User: sources MusicXML and ABC; the LLM is Claude Code itself; espeak-ng plus LL
 - Ruling: `tools/score.ts` (types only) was written by the coordinator before dispatch (because it is 4 lines that every task imports; no logic).
 - Ruling: one tempo per piece (spec out of scope); parsers keep the first tempo.
 - Ruling: docs and the `/add-song` command come last (T5), since docs follow code.
+- Ruling: T5 keeps its edges from T1-T4 despite the examples (because its end-to-end tests execute the real parsers and CLI; a stub cannot make them pass).
 
 Global constraints: ESM TypeScript, `strict`, the compact style of `tools/songjson.ts` (named constants, `ponytail:` comments for deliberate limits). Fast tests: `npx vitest run <paths>`. Types: `npx tsc --noEmit`. Never add dependencies. Types: `Line { id; name; notes: [number, number][]; lyrics: string }` and `Lines { title; composer; bpm; lines: Line[] }` from `tools/score.ts`. The `.song.json` rules are in `docs/song-format.md`: lyrics tokens split on whitespace and `-`, with `_` a hold, and the count must equal the sounding notes. Errors are `Error` with the message given in the spec.
 
@@ -41,6 +42,25 @@ flowchart LR
   T3 --> T5
   T4 --> T5
 ```
+
+```mermaid
+%% schedule
+gantt
+  title Predicted schedule (mm:ss)
+  dateFormat X
+  axisFormat %M:%S
+  section lane 1
+  T3 lines inventory and mapping :t3, 0, 264s
+  T5 end-to-end test and workflow docs :t5, 264, 266s
+  section lane 2
+  T4 phoneme overrides :t4, 0, 255s
+  section lane 3
+  T2 ABC reader :t2, 0, 154s
+  section lane 4
+  T1 MusicXML reader :t1, 0, 151s
+```
+
+critical path: T3 → T5 (8.8 min) · peak width 4 · predicted build 8.8 min · predicted total ≈ 12.3 min (target ✗ 11.0)
 
 ## Parsers
 
@@ -137,4 +157,4 @@ e.g. overrideFn({... no phonemes}, base)("x", 1) -> base("x", 1)
 
 ## Self-review
 
-Coverage: spec §1 T1, §2 T2, §3 T1+T2, §4 T3, §5 T4, §6 T5. No two concurrent tasks share a file. Edges exist only into T5, whose tests run the real parsers.
+Acceptance Criteria coverage: §1 T1, §2 T2, §3 T1+T2, §4 T3, §5 T4, §6 T5. No two concurrent tasks share a file. Edges exist only into T5, whose tests run the real parsers.

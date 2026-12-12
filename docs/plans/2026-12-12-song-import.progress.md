@@ -1,0 +1,16 @@
+# Progress: song import
+- start 79d8300
+- Ruling: MISSED TARGET accepted (12.3 vs 11 min) - T5 is a real integration step over all four producers - cost ~1 min
+- Ruling: T5 held until T1-T4 commit despite lint listing it - its e2e tests run the real parsers - cost ~4 min
+- unblocked: dispatched T1 T2 T3 T4 at 10:02:27; waiting on fixes: none
+- Ruling: agents read .superlite/prime.md themselves and get the task in the same prompt (no READY round-trip) - saves one coordinator turn per agent - cost: none, same bytes
+- tests fast passed=18 failed=4 skipped=0 seconds=3.0
+- commit T3 77d6ec8582 lines inventory and mapping
+- commit T4 f7e8ba02e8 phoneme overrides
+- commit T1 70448dbc2d MusicXML reader
+- commit T2 f7a79fba39 ABC reader
+- unblocked: dispatched T5 at 10:04:49; waiting on fixes: none
+- commit T5 597348ef14 end-to-end test and workflow docs
+- Ruling: final-review findings 1-2 refuted (phonemes validation at tools/songjson.ts:50-53, overrideFn exported :59; 22/22 pass) - packet used a test summary captured mid-T4 - cost if wrong: none, full suite 565/565 green
+- Ruling: finding 3 is a checker path artifact - grep shows readMusicXml(bytes: Uint8Array): Lines, readAbc(text: string): Lines, inventory, linesToSongJson match Produces - cost: none
+- tests full passed=565 failed=0 skipped=0 seconds=13.7

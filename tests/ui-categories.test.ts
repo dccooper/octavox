@@ -3,7 +3,7 @@ import { it, expect } from 'vitest';
 
 const INDEX = readFileSync('index.html', 'utf8');
 const select = INDEX.match(/<select id="song"[^>]*>([\s\S]*?)<\/select>/)![1];
-const LABELS = ['Holiday', 'Hymns &amp; chorales', 'Bach chorales', 'Opera &amp; stage', 'Folk &amp; part-songs'];
+const LABELS = ['Holiday', 'Hymns &amp; chorales', 'Bach chorales', 'Opera &amp; stage', 'Barbershop', 'Folk &amp; part-songs'];
 
 it('test_every_song_option_is_in_a_known_optgroup', () => {
   const groups = [...select.matchAll(/<optgroup label="([^"]+)">([\s\S]*?)<\/optgroup>/g)];

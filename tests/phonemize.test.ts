@@ -270,3 +270,4 @@ describe('contractions espeak gets wrong (library scan 2026-12-12)', () => {
 });
 
 it('excelsis is sung church-Latin "ek-shel-sis"', () => expect(phonemizeWord('excelsis', 'en', 3)).toEqual(['EH', 'K', 'SH', 'EH', 'L', 'S', 'IH', 'S']))
+it('a-shining is sung "uh-shining", not "ash-ining"', () => expect(phonemizeWord('ashining', 'en', 3)).toEqual(['AH', 'SH', 'AY', 'N', 'IH', 'NG']))

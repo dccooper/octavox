@@ -1,6 +1,6 @@
 // MusicXML (score-partwise, .musicxml/.xml/.mxl) -> Lines. See docs/features/song-import.md.
 import { inflateRawSync } from 'node:zlib'
-import type { Line, Lines } from './score'
+import type { Chord, Line, Lines } from './score'
 
 const NOT_XML = 'not a MusicXML score'
 const DEFAULT_BPM = 100
@@ -110,10 +110,16 @@ export function readMusicXml(bytes: Uint8Array): Lines {
     const voices = new Map<string, { es: Ent[]; end: number; last?: Ent }>()
     const voice = (id: string) => { let v = voices.get(id); if (!v) voices.set(id, (v = { es: [], end: 0 })); return v }
     let div = 1, cursor = 0
+    const chords: Chord[] = []
+    const pcOf = (e: El | undefined, step: string, alter: string) => e ? (((STEP[txt(kid(e, step))] ?? 0) + (parseFloat(txt(kid(e, alter))) || 0)) % 12 + 12) % 12 : undefined
     for (const m of kids(part, 'measure')) {
       let max = cursor
       for (const n of m.kids) {
         if (n.name === 'attributes') { const d = parseFloat(txt(kid(n, 'divisions'))); if (d > 0) div = d }
+        else if (n.name === 'harmony') {
+          const root = pcOf(kid(n, 'root'), 'root-step', 'root-alter')
+          if (root !== undefined) chords.push({ at: cursor + (parseFloat(txt(kid(n, 'offset'))) || 0) / div, root, kind: txt(kid(n, 'kind')), bass: pcOf(kid(n, 'bass'), 'bass-step', 'bass-alter') ?? root })
+        }
         else if (n.name === 'backup') cursor -= (parseFloat(txt(kid(n, 'duration'))) || 0) / div
         else if (n.name === 'forward' || n.name === 'note') {
           const dur = (parseFloat(txt(kid(n, 'duration'))) || 0) / div
@@ -142,7 +148,7 @@ export function readMusicXml(bytes: Uint8Array): Lines {
       if (!v.es.some((e) => e.p > 0)) continue
       let t = 0
       const fermatas = v.es.flatMap((e) => { t += e.d; return e.f && e.p > 0 ? [t] : [] })
-      lines.push({ id: `${pid}/${vid}`, name: names.get(pid) || pid, notes: v.es.map((e) => [e.p, e.d]), lyrics: joinLyrics(v.es), ...(fermatas.length ? { fermatas } : {}) })
+      lines.push({ id: `${pid}/${vid}`, name: names.get(pid) || pid, notes: v.es.map((e) => [e.p, e.d]), lyrics: joinLyrics(v.es), ...(fermatas.length ? { fermatas } : {}), ...(chords.length ? { chords } : {}) })
     }
   }
   const cr = kids(find(root, 'identification') ?? root, 'creator').find((c) => c.attrs.type === 'composer')

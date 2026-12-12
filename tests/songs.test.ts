@@ -121,3 +121,17 @@ describe('per-song timing fixes (2026-12-12)', () => {
     expect(end).toBeLessThanOrEqual(5);
   });
 });
+
+// Barbershop: every part stays inside its doll range, or the choir folds it an octave and breaks the chord
+describe('Barbershop parts stay in their doll ranges', () => {
+  const group = /<optgroup label="Barbershop">([\s\S]*?)<\/optgroup>/.exec(INDEX)?.[1] ?? '';
+  const names = [...group.matchAll(/value="([^"]+)\.mid"/g)].map((m) => m[1]);
+  it('has 8 songs', () => expect(names).toHaveLength(8));
+  const RANGE: [number, number][] = [[61, 81], [57, 77], [52, 72], [40, 60]]; // the line doll per part (choir.ts)
+  it.each(names)('%s', (name) => {
+    load(name).tracks.forEach((t, i) => {
+      const out = t.notes.filter((n) => n.pitch < RANGE[i][0] || n.pitch > RANGE[i][1]).map((n) => n.pitch);
+      expect(out, t.name).toEqual([]);
+    });
+  });
+});

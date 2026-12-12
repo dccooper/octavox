@@ -140,3 +140,15 @@ describe('fermatas', () => {
   })
   it('no fermatas: field left out', () => expect(readMusicXml(enc(silent)).lines[0]).not.toHaveProperty('fermatas'))
 })
+
+describe('chord symbols', () => {
+  const h = (step: string, kind: string, alter = 0, bass = '') =>
+    `<harmony><root><root-step>${step}</root-step>${alter ? `<root-alter>${alter}</root-alter>` : ''}</root><kind text="x">${kind}</kind>${bass}</harmony>`
+  it('each line lists its harmony symbols with beat, root and bass pitch class, kind', () => {
+    const x = score(part(measure(1, h('B', 'major', -1) + note('C', 5, 2) + h('D', 'dominant', 0, '<bass><bass-step>F</bass-step><bass-alter>1</bass-alter></bass>') + note('D', 5, 2)) +
+      measure(2, rest(1) + h('G', 'minor') + note('G', 4, 3))))
+    expect(readMusicXml(enc(x)).lines[0].chords).toEqual([
+      { at: 0, root: 10, kind: 'major', bass: 10 }, { at: 2, root: 2, kind: 'dominant', bass: 6 }, { at: 5, root: 7, kind: 'minor', bass: 7 }])
+  })
+  it('no harmony: field left out', () => expect(readMusicXml(enc(silent)).lines[0]).not.toHaveProperty('chords'))
+})

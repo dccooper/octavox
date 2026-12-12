@@ -39,6 +39,8 @@
 | 2026-10-19 | Lyrics | Parts without their own words follow the soprano | Most sources carry words only on the top line | Any lower-part bug looks like a lyric bug (see Silent Night) |
 | 2026-10-19 | Pronunciation | CMUdict first, espeak en-us fallback, small SUNG override table | 37% of English tokens were wrong; now 99% come from the dictionary | Archaic words need overrides; add them to SUNG, not the dictionary |
 | 2026-10-19 | Licences | CPDL editions allowed | Personal project (user) | Re-check every song's licence before ever distributing |
+| 2026-12-12 | Timing round 1 | Reported timing bugs were word problems (shifted holds, wrong vowels), fixed per song plus library-wide lyric tests; chorale fermatas held +1 beat | The engine's timing was right; the lyric files and pronunciations were not | New lyric files must pass the count, leading-hold and hold-after-rest tests |
+| 2026-12-12 | Barbershop | 8 standards voiced by `tools/barbershop.ts` from CC0 lead-sheet chords (Public Domain Song Anthology), not from printed arrangements | Free barbershop arrangements are copyrighted or on CPDL; the anthology's 348 lead sheets are CC0 MusicXML | More barbershop (and other lead-sheet songs) are one command each; voicing rules live in docs/features/barbershop.md |
 
 ---
 

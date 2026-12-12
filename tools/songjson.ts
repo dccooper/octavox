@@ -1,0 +1,73 @@
+// Offline format: an LLM-writable .song.json -> Song (+ lyrics text), validated.
+import type { Song, Track } from '../src/types.js';
+
+export interface SongJson { title: string; lang: string; bpm: number; parts: Partial<Record<'S'|'A'|'T'|'B', { notes: [number, number][]; lyrics?: string }>> }
+
+const ORDER = ['S', 'A', 'T', 'B'] as const;
+const NAMES = { S: 'Soprano', A: 'Alto', T: 'Tenor', B: 'Bass' } as const;
+
+const clean = (s: string) => s.replace(/^﻿/, '').normalize('NFC').split(/\s+/).filter(Boolean).join(' ');
+// ponytail: syllables = tokens split on whitespace and '-'; '_' is one (a hold)
+const syllables = (lyrics: string) => clean(lyrics).split(/[\s-]+/).filter(Boolean).length;
+
+export function parseSongJson(text: string): SongJson {
+  let j: any;
+  try { j = JSON.parse(text.replace(/^﻿/, '')); } catch { throw new Error('song file content is not JSON'); }
+  if (!j || typeof j !== 'object' || Array.isArray(j)) throw new Error('song must be a JSON object');
+  if (typeof j.title !== 'string' || !j.title.trim()) throw new Error('title must be a non-empty string');
+  if (typeof j.lang !== 'string' || !j.lang.trim()) throw new Error('lang must be a non-empty string');
+  if (typeof j.bpm !== 'number' || !(j.bpm > 0) || !isFinite(j.bpm)) throw new Error('bpm must be a positive number');
+  if (!j.parts || typeof j.parts !== 'object') throw new Error('parts must be an object');
+  for (const k of Object.keys(j.parts)) if (!(ORDER as readonly string[]).includes(k)) throw new Error(`unknown part ${k} (use S, A, T, B)`);
+  if (!j.parts.S) throw new Error('S part is required');
+  for (const k of ORDER) {
+    const p = j.parts[k];
+    if (!p) continue;
+    if (!Array.isArray(p.notes) || !p.notes.length) throw new Error(`${k} notes must be a non-empty array`);
+    let sounding = 0;
+    p.notes.forEach((n: any, i: number) => {
+      if (!Array.isArray(n) || n.length !== 2) throw new Error(`${k} note ${i + 1}: expected [pitch, beats]`);
+      const [pitch, beats] = n;
+      if (!Number.isInteger(pitch) || pitch < 0 || pitch > 127) throw new Error(`${k} note ${i + 1}: pitch ${pitch} (use 0 for a rest, else 1-127)`);
+      if (typeof beats !== 'number' || !(beats > 0) || !isFinite(beats)) throw new Error(`${k} note ${i + 1}: beats ${beats} must be above 0`);
+      if (pitch > 0) sounding++;
+    });
+    if (p.lyrics !== undefined) {
+      if (typeof p.lyrics !== 'string') throw new Error(`${k} lyrics must be a string`);
+      if (clean(p.lyrics)) {
+        const syl = syllables(p.lyrics);
+        if (syl !== sounding) throw new Error(`${k} lyrics: ${syl} syllables for ${sounding} notes`);
+      }
+    }
+  }
+  return j as SongJson;
+}
+
+export function songJsonToSong(s: SongJson): Song {
+  const spb = 60 / s.bpm;
+  const tracks: Track[] = [];
+  let duration = 0;
+  for (const k of ORDER) {
+    const p = s.parts[k];
+    if (!p) continue;
+    let t = 0;
+    const notes: Track['notes'] = [];
+    for (const [pitch, beats] of p.notes) {
+      const dur = beats * spb;
+      if (pitch > 0) notes.push({ pitch, start: t, dur, phonemes: [] });
+      t += dur;
+    }
+    duration = Math.max(duration, t);
+    tracks.push({ name: NAMES[k], notes });
+  }
+  return { duration, tracks };
+}
+
+export function songJsonLyrics(s: SongJson): string {
+  let out = `# ${s.title.replace(/\s+/g, ' ').trim()}\n`;
+  for (const k of ORDER) {
+    const l = s.parts[k]?.lyrics;
+    if (l && clean(l)) out += `${k}: ${clean(l)}\n`;
+  }
+  return out;
+}

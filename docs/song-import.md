@@ -5,7 +5,7 @@ In Claude Code, `/add-song <file or URL>` runs this whole flow. The `.song.json`
 
 ## Licence rules
 
-- Import only public domain, CC0 or CC BY scores and texts.
+- Personal, non-commercial project: public domain, CC0, CC BY and non-commercial licences (CC BY-NC, the music21 corpus) are all fine. Stop only if a licence is unclear or forbids personal use.
 - Never import copyrighted modern editions or lyrics.
 - Record every import in `songs/SOURCES.md` with the source URL and the licence (CC BY also needs the credit).
 

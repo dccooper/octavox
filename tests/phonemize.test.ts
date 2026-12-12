@@ -94,6 +94,12 @@ describe('applyLyrics', () => {
     expect(seen).toEqual(['Silent', 'night']);
     expect(out.tracks[0].notes.map((n) => n.phonemes)).toEqual([['S', 'AY'], ['L', 'AH', 'N', 'T'], ['N', 'AY', 'T']]);
   });
+  it('test_word_continues_across_spaced_holds', () => {
+    const seen: string[] = [];
+    const out = applyLyrics(song(7), 'S: Al-_ _ le-_ lu- ia!', (w) => { seen.push(w); return ['AA', 'L', 'EY', 'L', 'UW', 'Y', 'AA']; });
+    expect(seen).toEqual(['Alleluia']);
+    expect(out.tracks[0].notes.map((n) => n.phonemes.join(''))).toEqual(['AA', 'AA', 'AA', 'LEY', 'EY', 'LUW', 'YAA']);
+  });
   it('does not mutate input; uses time order', () => {
     const s = song(2);
     s.tracks[0].notes.reverse();
@@ -185,6 +191,10 @@ describe('english dictionary (CMUdict)', () => {
     expect(ph("e'en")).toBe('IY N');
     expect(ph('eventide')).toBe('IY V AH N T AY D');
     expect(ph("th'angelic")).toBe('DH AE N JH EH L IH K');
+  });
+  it('test_alleluia_sung_ah_lay_loo_ya', () => {
+    expect(ph('Alleluia')).toBe('AA L EY L UW Y AA');
+    expect(splitSyllables(['AA', 'L', 'EY', 'L', 'UW', 'Y', 'AA'], 4).map((x) => x.join(''))).toEqual(['AA', 'LEY', 'LUW', 'YAA']);
   });
   it('variant whose vowel count matches the sung syllables', () => {
     expect(ph('our', 1)).toBe('AW R');

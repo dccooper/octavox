@@ -103,6 +103,7 @@ const SUNG: Record<string, string[]> = {
   "e'en": ['IY', 'N'],
   eventide: ['IY', 'V', 'AH', 'N', 'T', 'AY', 'D'],
   "th'angelic": ['DH', 'AE', 'N', 'JH', 'EH', 'L', 'IH', 'K'],
+  alleluia: ['AA', 'L', 'EY', 'L', 'UW', 'Y', 'AA'], // sung "ah-lay-loo-ya", not CMUdict's spoken AE L EH
 };
 
 /**
@@ -147,7 +148,16 @@ export function applyLyrics(song: Song, lyricsText: string, phonemizeWordFn: (w:
     const notes = slots;
     const sylls: string[][] = [];
     const holds = new Set<number>(); // indices into sylls that are '_'
+    // a token ending in '-' or '-_' keeps its word open across spaced holds: "Al-_ _ le-_ lu- ia" is one word.
+    // To end a word on a hold, use a spaced '_' ("nev-er _ part"), not "nev-er-_ part".
+    const words: string[] = [];
+    let open = false;
     for (const tok of m[2].split(/\s+/).filter(Boolean)) {
+      if (open) words[words.length - 1] += (words[words.length - 1].endsWith('-') ? '' : '-') + tok;
+      else words.push(tok);
+      if (tok !== '_') open = /-[-_]*$/.test(tok);
+    }
+    for (const tok of words) {
       if (tok === '_') {
         const prev = sylls[sylls.length - 1];
         const v = prev && [...prev].reverse().find((p) => VOWELS.has(p));

@@ -118,13 +118,14 @@ Four-part settings from the [Open Hymnal Project](https://openhymnal.org) ABC co
 | praise-my-soul.mid | Praise, My Soul, the King of Heaven | Lauda Anima, John Goss, 1869 | Henry F. Lyte, 1834 | |
 | of-the-fathers-love.mid | Of the Father's Love Begotten | Divinum Mysterium, plainsong | Prudentius, tr. J. M. Neale and H. W. Baker | |
 | christ-the-lord-is-risen.mid | Christ the Lord Is Risen Today | Easter Hymn, Lyra Davidica, 1708 | Charles Wesley, 1739 | |
+| jesus-christ-is-risen.mid | Jesus Christ Is Risen Today | Easter Hymn, Lyra Davidica, 1708 | 14th-c. Latin carol, tr. Compleat Psalmist, 1749 | Each part has its own words, fitted to its own alleluia rhythm |
 | o-for-a-thousand-tongues.mid | O for a Thousand Tongues to Sing | Azmon, Carl G. Gläser, 1828; setting Lowell Mason, 1839 | Charles Wesley, 1740 | |
 | the-churchs-one-foundation.mid | The Church's One Foundation | Aurelia, Samuel Sebastian Wesley, 1864 | Samuel John Stone, 1866 | |
 | guide-me-o-thou.mid | Guide Me, O Thou Great Jehovah | Open Hymnal setting | William Williams, 1745, tr. Peter Williams, 1771 | |
 | now-thank-we-all.mid | Now Thank We All Our God | Nun danket, Johann Crüger, 1647; Evangelical Lutheran Hymn-Book, 1931 | Martin Rinkart, tr. Catherine Winkworth, 1856 | two-staff chords split into S/A (treble) and T/B (bass) |
 | away-in-a-manger.mid | Away in a Manger | Mueller, James R. Murray, 1887; Hymnal for American Youth, 1919 | anonymous, 1885 | source has melody+alto and bass octaves only: S/A from the treble, B from the bass, tenor arranged for Octavox on chord tones |
 
-Skipped: For All the Saints (six staves, tune in unison), Let All Mortal Flesh Keep Silence, Come, Thou Long-Expected Jesus (three voices), Jesus Christ Is Risen Today (soprano alleluia melismas fail the homophony check).
+Skipped: For All the Saints (six staves, tune in unison), Let All Mortal Flesh Keep Silence, Come, Thou Long-Expected Jesus (three voices).
 
 ## Mutopia madrigal and pavane (own words per part)
 

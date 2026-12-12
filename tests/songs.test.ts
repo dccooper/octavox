@@ -5,6 +5,8 @@ import { PHONEMES } from '../src/phonemes';
 import { allocate, DOLLS } from '../src/choir';
 import { renderVoice } from '../src/synth';
 import { MASTER_GAIN } from '../src/player';
+import { applyLyrics } from '../tools/phonemize';
+import { vi } from 'vitest';
 
 const SONGS = readdirSync('songs').filter((f) => f.endsWith('.mid')).map((f) => f.slice(0, -4));
 const SOURCES = readFileSync('songs/SOURCES.md', 'utf8');
@@ -33,6 +35,35 @@ describe.each(SONGS)('%s', (name) => {
       expect([...sop].filter((x) => on.has(x)).length / sop.size, t.name).toBeGreaterThanOrEqual(0.75);
       expect(t.notes.filter((n) => sop.has(key(n.start))).length / t.notes.length, t.name).toBeGreaterThanOrEqual(0.7);
     }
+  });
+  it('no lyric line starts with a hold (a leading _ has no syllable to hold and sings "ah")', () => {
+    const lyr = existsSync(`songs/${name}.lyrics.txt`) ? readFileSync(`songs/${name}.lyrics.txt`, 'utf8') : '';
+    expect(lyr.split('\n').filter((l) => /^[SATB]:\s*_(\s|$)/.test(l)).map((l) => l.slice(0, 40))).toEqual([]);
+  });
+  it('every lyric line has one syllable or hold per note (no words dropped or notes unsung)', () => {
+    if (!existsSync(`songs/${name}.lyrics.txt`)) return;
+    const warn = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    try {
+      applyLyrics(song, readFileSync(`songs/${name}.lyrics.txt`, 'utf8'), () => ['AA']); // counts don't depend on phonemes
+      expect(warn.mock.calls.map((c) => String(c[0])).filter((m) => m.includes('syllables but'))).toEqual([]);
+    } finally { warn.mockRestore(); }
+  });
+  it('no hold (_) lands on the first note after a rest (there is nothing sounding to hold: words have shifted)', () => {
+    if (!existsSync(`songs/${name}.lyrics.txt`)) return;
+    const text = readFileSync(`songs/${name}.lyrics.txt`, 'utf8');
+    const given = new Set([...text.matchAll(/^([SATB]):/gm)].map((m) => 'SATB'.indexOf(m[1])));
+    const warn = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    try {
+      // every real syllable gets K AA, so a bare ['AA'] is a hold
+      const out = applyLyrics(song, text, (_w, n) => Array.from({ length: n }, () => ['K', 'AA']).flat());
+      const bad = out.tracks.flatMap((t, ti) => {
+        if (!given.has(ti)) return [];
+        const ns = [...t.notes].sort((a, b) => a.start - b.start);
+        return ns.filter((n, i) => i > 0 && n.phonemes.join() === 'AA' && n.start - (ns[i - 1].start + ns[i - 1].dur) >= 0.2) // ponytail: 0.2 s skips staccato gaps
+          .map((n) => `${'SATB'[ti]}@${n.start.toFixed(1)}s`);
+      });
+      expect(bad).toEqual([]);
+    } finally { warn.mockRestore(); }
   });
   it('listed in SOURCES.md and index.html', () => {
     expect(SOURCES).toContain(`${name}.mid`);
@@ -73,5 +104,20 @@ describe('Bach chorales keep every word in every part', () => {
   it.each(names)('%s', (name) => {
     const lines = readFileSync(`songs/${name}.lyrics.txt`, 'utf8').split('\n').filter((l) => /^[SATB]:/.test(l));
     for (const l of lines.slice(1)) expect(text(l), l.slice(0, 2)).toBe(text(lines[0]));
+  });
+});
+
+describe('per-song timing fixes (2026-12-12)', () => {
+  const sop = (n: string) => load(n).tracks[0].notes;
+  it('it-is-well: soprano refrain ends on "soul", not "with"', () => expect(sop('it-is-well').at(-1)!.phonemes).toEqual(['S', 'OW', 'L']));
+  it('it-is-well: alto echoes "it is well" at the refrain', () => {
+    const a = load('it-is-well').tracks[1].notes.filter((n) => n.start > 35 && n.start < 37);
+    expect(a.map((n) => n.phonemes.join(' '))).toEqual(['IH T', 'IH Z', 'W EH L']);
+  });
+  it('the-first-noel: "The first No-el" lasts 4-5 seconds', () => {
+    const s = sop('the-first-noel');
+    const end = s[3].start + s[3].dur;
+    expect(end).toBeGreaterThanOrEqual(4);
+    expect(end).toBeLessThanOrEqual(5);
   });
 });

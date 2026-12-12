@@ -1,3 +1,6 @@
 # It Is Well With My Soul
-S: When peace, like a ri-ver, at-ten-_ deth my way, When sor-rows like sea bil-lows roll; What-ev-er my lot, Thou has taught me to say, It is well, it is well, with my soul. It is well, _ with my soul, _ It is well, it is well with
-T: _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ It is well, with my soul, _ _ _ _ _ _ _ _ _
+# refrain: S holds "well" and "soul" while A/T/B echo "it is well, with my soul"; each part has its own line
+S: When peace, like a ri-ver, at-ten-_ deth my way, When sor-rows like sea bil-lows roll; What-ev-er my lot, Thou hast taught me to say, It is well, it is well, with my soul. It is well, with my soul, It is well, it is well with my soul.
+A: When peace, like a ri-ver, at-ten-deth my way, When sor-rows like sea bil-lows roll; What-ev-er my lot, Thou hast taught me to say, It is well, it is well, with my soul. It is well, with my soul, It is well, it is well with my soul.
+T: When peace, like a ri-ver, at-ten-deth my way, When sor-rows like sea bil-lows roll; What-ev-er my lot, Thou hast taught me to say, It is well, it is well, with my soul. It is well, with my soul, It is well, it is well with my soul.
+B: When peace, like a _ ri-ver, at-ten-deth my way, When sor-rows like sea bil-lows roll; What-ev-er my lot, Thou hast taught me to say, It is _ well, it is well, with my soul. It is well, with my soul, It is well, it is well with my soul.

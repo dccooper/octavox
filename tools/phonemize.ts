@@ -104,6 +104,11 @@ const SUNG: Record<string, string[]> = {
   eventide: ['IY', 'V', 'AH', 'N', 'T', 'AY', 'D'],
   "th'angelic": ['DH', 'AE', 'N', 'JH', 'EH', 'L', 'IH', 'K'],
   alleluia: ['AA', 'L', 'EY', 'L', 'UW', 'Y', 'AA'], // sung "ah-lay-loo-ya", not CMUdict's spoken AE L EH
+  "heav'n": ['HH', 'EH', 'V', 'N'], // espeak: HH IY V N
+  "ris'n": ['R', 'IH', 'Z', 'N'], // espeak: R IH S N
+  faroff: ['F', 'AA', 'R', 'AO', 'F'], // "far-off"; espeak: F AE R AO F
+  deo: ['D', 'EY', 'OW'], // Latin "day-oh"; espeak en-us says "dee-oh"
+  emmanuel: ['EH', 'M', 'AE', 'N', 'Y', 'UW', 'EH', 'L'], // sung full vowels, not CMUdict's reduced IH ... AH L
 };
 
 /**

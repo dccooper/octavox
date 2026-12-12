@@ -256,3 +256,15 @@ describe('ipaToCodes skips marks', () => {
     expect(ipaToCodes('pʰa?a')).toEqual(['P', 'AA', 'AA']);
   });
 });
+
+describe('sung forms for Latin and Hebrew names (2026-12-12 timing round)', () => {
+  it('Deo is sung "day-oh", not espeak\'s English "dee-oh"', () => expect(phonemizeWord('Deo', 'en', 2)).toEqual(['D', 'EY', 'OW']));
+  it('Emmanuel is sung "eh-man-you-el", not CMUdict\'s reduced "ih-man-yu-ul"', () =>
+    expect(phonemizeWord('Emmanuel', 'en', 4)).toEqual(['EH', 'M', 'AE', 'N', 'Y', 'UW', 'EH', 'L']));
+});
+
+describe('contractions espeak gets wrong (library scan 2026-12-12)', () => {
+  it("heav'n is sung 'hev-n', not 'heev-n'", () => expect(phonemizeWord("heav'n", 'en', 1)).toEqual(['HH', 'EH', 'V', 'N']));
+  it("ris'n is sung 'riz-n', not 'riss-n'", () => expect(phonemizeWord("ris'n", 'en', 1)).toEqual(['R', 'IH', 'Z', 'N']));
+  it("far-off is sung 'far-off', not 'fa-roff'", () => expect(phonemizeWord('faroff', 'en', 2)).toEqual(['F', 'AA', 'R', 'AO', 'F']));
+});

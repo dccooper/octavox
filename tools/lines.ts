@@ -1,6 +1,9 @@
 // Offline score tool: prints the line inventory of a MusicXML/ABC score, or maps lines to S/A/T/B as a .song.json.
 // Usage: npx tsx tools/lines.ts IN [--map S=id,A=id,T=id,B=id] [--transpose N] [--lang L]
 import { readFileSync } from 'node:fs';
+
+// ponytail: old ABC collections (Open Hymnal) are Latin-1; fall back when the bytes are not valid UTF-8
+const decode = (b: Buffer) => { const t = b.toString('utf8'); return t.includes('\uFFFD') ? b.toString('latin1') : t; };
 import { basename, extname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Lines } from './score';
@@ -52,7 +55,7 @@ type Reader = (file: string) => Lines | Promise<Lines>;
 async function realReader(file: string): Promise<Lines> {
   const ext = extname(file).toLowerCase();
   const load = (m: string) => import(m);
-  if (ext === '.abc') return (await load('./abc')).readAbc(readFileSync(file, 'utf8'));
+  if (ext === '.abc') return (await load('./abc')).readAbc(decode(readFileSync(file)));
   if (['.musicxml', '.xml', '.mxl'].includes(ext)) return (await load('./musicxml')).readMusicXml(new Uint8Array(readFileSync(file)));
   throw new Error(`unknown score type ${ext}`);
 }

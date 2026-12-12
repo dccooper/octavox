@@ -39,6 +39,8 @@
   select, button { font: inherit; letter-spacing: 0.04em; border: 0; border-radius: 6px; padding: 0.5rem 0.9rem; }
   select { flex: 1 1 15rem; max-width: 23rem; background: var(--glass); color: var(--vfd); text-shadow: 0 0 6px rgba(127,245,220,.6);
            box-shadow: inset 0 2px 5px rgba(0,0,0,.7); }
+  select optgroup { background: var(--glass); color: var(--amber); font-style: normal; }
+  select option { background: var(--glass); color: var(--vfd); }
   button { cursor: pointer; color: var(--ink); background: var(--putty); box-shadow: 0 3px 0 var(--putty-lo), inset 0 1px 0 var(--putty-hi); }
   button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--putty-lo); }
   button:disabled { opacity: 0.5; cursor: default; }
@@ -77,6 +79,25 @@
 
   footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; margin-top: 1.75rem; padding-top: 1rem;
            border-top: 2px solid var(--putty-lo); color: var(--ink-soft); font-size: 0.85rem; }
+  /* Wear: a unit from 1975-80 that has been used ever since (docs/features/song-categories-worn-pages.md).
+     Two strong cues (yellowed casing, rubbed Play key); scuffs, fade, dust and speckled silkscreen stay faint. */
+  :root {
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .22 0 0 0 0 .17 0 0 0 0 .1 0 0 0 .14 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --smudge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='600'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.003 .05' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .24 0 0 0 0 .16 0 0 0 1.6 -.85'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)' opacity='.13'/%3E%3C/svg%3E");
+    --scratches: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='260' fill='none' stroke-linecap='round'%3E%3Cg stroke='%23fffaf0' stroke-opacity='.35' stroke-width='.8'%3E%3Cpath d='M40 210l130-38M70 236l88-22M250 60l120 30'/%3E%3C/g%3E%3Cg stroke='%23473a2a' stroke-opacity='.18' stroke-width='.7'%3E%3Cpath d='M41 211l130-38M300 200l70-50M120 40l40 6'/%3E%3C/g%3E%3C/svg%3E");
+    --speckle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.4' numOctaves='2' seed='3'/%3E%3CfeColorMatrix type='luminanceToAlpha'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='discrete' tableValues='1 1 1 1 1 1 1 1 0 0'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' fill='%23000' filter='url(%23m)'/%3E%3C/svg%3E");
+  }
+  main { background: var(--scratches) right 3rem bottom 2rem no-repeat, var(--smudge), var(--grain),
+         radial-gradient(ellipse 75% 70% at 50% 42%, transparent 55%, rgba(150,118,45,.2) 100%), var(--putty); }
+  h1, .model, .name { -webkit-mask: var(--speckle); mask: var(--speckle); }
+  .stripes { background: linear-gradient(90deg, rgba(255,246,228,.2), transparent 35%), var(--grain),
+             linear-gradient(var(--amber) 0 25%, var(--orange) 25% 50%, var(--rust) 50% 75%, var(--brown) 75%); }
+  .grille { background: var(--grain), radial-gradient(circle, var(--deck-lo) 1.6px, transparent 2.2px) 0 0 / 9px 9px, var(--putty-lo); }
+  button, .switch { background: radial-gradient(ellipse 50% 45% at 50% 58%, rgba(255,252,240,.28), transparent 75%), var(--grain), var(--putty);
+                    box-shadow: 0 3px 0 var(--putty-lo), inset 0 1px 0 var(--putty-hi), inset 0 0 0 1px rgba(90,70,40,.16); }
+  #play { background: radial-gradient(ellipse 42% 48% at 46% 56%, rgba(255,214,180,.38), transparent 72%), var(--grain), var(--orange);
+          box-shadow: 0 3px 0 var(--rust), inset 0 1px 0 rgba(255,255,255,.2), inset 0 0 0 1px rgba(90,30,10,.25); }
+  .lcd { background: radial-gradient(ellipse at 50% 40%, rgba(127,245,220,.045), transparent 70%), var(--glass); }
   @media (max-width: 760px) {
     main { margin: 0; border-radius: 0; padding: 1.25rem 1rem; }
     .stripes { margin: 1rem -1rem 1.25rem; }
@@ -99,50 +120,73 @@
   <p class="lede">Eight robot singers in four parts. Pick a song and press Play.</p>
   <div id="controls">
       <select id="song" aria-label="Song">
-        <option value="silent-night.mid">Silent Night (EN)</option>
-        <option value="adeste-fideles.mid">Adeste Fideles (LA)</option>
-        <option value="in-the-bleak-midwinter.mid">In the Bleak Midwinter (EN)</option>
-        <option value="ein-feste-burg.mid">Ein feste Burg (DE)</option>
-        <option value="es-ist-ein-ros.mid">Es ist ein Ros entsprungen (DE)</option>
-        <option value="what-child-is-this.mid">What Child Is This (EN)</option>
-        <option value="heidenroeslein.mid">Heidenröslein (DE)</option>
-        <option value="o-haupt-voll-blut.mid">O Haupt voll Blut und Wunden (DE)</option>
-        <option value="hark-the-herald.mid">Hark! The Herald Angels Sing (EN)</option>
-        <option value="amazing-grace.mid">Amazing Grace (EN)</option>
-        <option value="ode-to-joy.mid">Ode to Joy (Freude, schöner Götterfunken) (DE)</option>
-        <option value="o-little-town.mid">O Little Town of Bethlehem (EN)</option>
-        <option value="the-first-noel.mid">The First Noel (EN)</option>
-        <option value="tryggare-kan-ingen-vara.mid">Tryggare kan ingen vara (SV)</option>
-        <option value="o-come-emmanuel.mid">O Come, O Come, Emmanuel (EN)</option>
-        <option value="vom-himmel-hoch.mid">Vom Himmel hoch (DE)</option>
-        <option value="old-hundredth.mid">Old Hundredth (Doxology) (EN)</option>
-        <option value="in-stiller-nacht.mid">In stiller Nacht (DE)</option>
-        <option value="holy-holy-holy.mid">Holy, Holy, Holy (EN)</option>
-        <option value="o-god-our-help.mid">O God, Our Help in Ages Past (EN)</option>
-        <option value="abide-with-me.mid">Abide with Me (EN)</option>
-        <option value="nearer-my-god.mid">Nearer, My God, to Thee (EN)</option>
-        <option value="fairest-lord-jesus.mid">Fairest Lord Jesus (EN)</option>
-        <option value="lobe-den-herren.mid">Lobe den Herren (DE)</option>
-        <option value="angels-from-the-realms.mid">Angels from the Realms of Glory (EN)</option>
-        <option value="once-in-royal.mid">Once in Royal David's City (EN)</option>
-        <option value="rock-of-ages.mid">Rock of Ages (EN)</option>
-        <option value="immortal-invisible.mid">Immortal, Invisible (EN)</option>
-        <option value="aennchen-von-tharau.mid">Ännchen von Tharau (DE)</option>
-        <option value="when-monarchs-unite.mid">When Monarchs Unite, Dido and Aeneas (EN)</option>
-        <option value="fear-no-danger.mid">Fear No Danger, Dido and Aeneas (EN)</option>
-        <option value="cupid-only-throws-the-dart.mid">Cupid Only Throws the Dart, Dido and Aeneas (EN)</option>
-        <option value="to-the-hills-and-the-vales.mid">To the Hills and the Vales, Dido and Aeneas (EN)</option>
-        <option value="harms-our-delight.mid">Harm's Our Delight, Dido and Aeneas (EN)</option>
-        <option value="destructions-our-delight.mid">Destruction's Our Delight, Dido and Aeneas (EN)</option>
-        <option value="great-minds-against-themselves.mid">Great Minds Against Themselves Conspire, Dido and Aeneas (EN)</option>
-        <option value="with-drooping-wings.mid">With Drooping Wings, Dido and Aeneas (EN)</option>
-        <option value="banish-sorrow.mid">Banish Sorrow, Dido and Aeneas (EN)</option>
-        <option value="haste-to-town.mid">Haste to Town, Dido and Aeneas (EN)</option>
-        <option value="in-our-deep-vaulted-cell.mid">In Our Deep Vaulted Cell, Dido and Aeneas (EN)</option>
-        <option value="thanks-to-these-lonesome-vales.mid">Thanks to These Lonesome Vales, Dido and Aeneas (EN)</option>
-        <option value="ho-ho-ho.mid">Ho Ho Ho (witches), Dido and Aeneas (EN)</option>
-        <option value="o-tannenbaum.mid">O Tannenbaum (DE)</option>
-        <option value="helan-gar.mid">Helan går (SV)</option>
+        <optgroup label="Holiday">
+          <option value="silent-night.mid">Silent Night (EN)</option>
+          <option value="adeste-fideles.mid">Adeste Fideles (LA)</option>
+          <option value="in-the-bleak-midwinter.mid">In the Bleak Midwinter (EN)</option>
+          <option value="es-ist-ein-ros.mid">Es ist ein Ros entsprungen (DE)</option>
+          <option value="what-child-is-this.mid">What Child Is This (EN)</option>
+          <option value="hark-the-herald.mid">Hark! The Herald Angels Sing (EN)</option>
+          <option value="o-little-town.mid">O Little Town of Bethlehem (EN)</option>
+          <option value="the-first-noel.mid">The First Noel (EN)</option>
+          <option value="o-come-emmanuel.mid">O Come, O Come, Emmanuel (EN)</option>
+          <option value="vom-himmel-hoch.mid">Vom Himmel hoch (DE)</option>
+          <option value="angels-from-the-realms.mid">Angels from the Realms of Glory (EN)</option>
+          <option value="once-in-royal.mid">Once in Royal David's City (EN)</option>
+          <option value="o-tannenbaum.mid">O Tannenbaum (DE)</option>
+          <option value="god-rest.mid">God Rest Ye Merry Gentlemen (EN)</option>
+          <option value="joy-to-the-world.mid">Joy to the World (EN)</option>
+          <option value="angels-we-have-heard.mid">Angels We Have Heard on High (EN)</option>
+          <option value="it-came-upon.mid">It Came Upon the Midnight Clear (EN)</option>
+          <option value="i-heard-the-bells.mid">I Heard the Bells on Christmas Day (EN)</option>
+        </optgroup>
+        <optgroup label="Hymns &amp; chorales">
+          <option value="ein-feste-burg.mid">Ein feste Burg (DE)</option>
+          <option value="o-haupt-voll-blut.mid">O Haupt voll Blut und Wunden (DE)</option>
+          <option value="amazing-grace.mid">Amazing Grace (EN)</option>
+          <option value="tryggare-kan-ingen-vara.mid">Tryggare kan ingen vara (SV)</option>
+          <option value="old-hundredth.mid">Old Hundredth (Doxology) (EN)</option>
+          <option value="holy-holy-holy.mid">Holy, Holy, Holy (EN)</option>
+          <option value="o-god-our-help.mid">O God, Our Help in Ages Past (EN)</option>
+          <option value="abide-with-me.mid">Abide with Me (EN)</option>
+          <option value="nearer-my-god.mid">Nearer, My God, to Thee (EN)</option>
+          <option value="fairest-lord-jesus.mid">Fairest Lord Jesus (EN)</option>
+          <option value="lobe-den-herren.mid">Lobe den Herren (DE)</option>
+          <option value="rock-of-ages.mid">Rock of Ages (EN)</option>
+          <option value="immortal-invisible.mid">Immortal, Invisible (EN)</option>
+          <option value="be-thou-my-vision.mid">Be Thou My Vision (EN)</option>
+          <option value="crown-him.mid">Crown Him with Many Crowns (EN)</option>
+          <option value="all-creatures.mid">All Creatures of Our God and King (EN)</option>
+          <option value="it-is-well.mid">It Is Well with My Soul (EN)</option>
+          <option value="come-thou-fount.mid">Come, Thou Fount of Every Blessing (EN)</option>
+          <option value="great-is-thy-faithfulness.mid">Great Is Thy Faithfulness (EN)</option>
+          <option value="what-a-friend.mid">What a Friend We Have in Jesus (EN)</option>
+          <option value="blessed-assurance.mid">Blessed Assurance (EN)</option>
+          <option value="were-you-there.mid">Were You There? (EN)</option>
+          <option value="how-can-i-keep-from-singing.mid">How Can I Keep from Singing? (EN)</option>
+        </optgroup>
+        <optgroup label="Opera &amp; stage">
+          <option value="when-monarchs-unite.mid">When Monarchs Unite, Dido and Aeneas (EN)</option>
+          <option value="fear-no-danger.mid">Fear No Danger, Dido and Aeneas (EN)</option>
+          <option value="cupid-only-throws-the-dart.mid">Cupid Only Throws the Dart, Dido and Aeneas (EN)</option>
+          <option value="to-the-hills-and-the-vales.mid">To the Hills and the Vales, Dido and Aeneas (EN)</option>
+          <option value="harms-our-delight.mid">Harm's Our Delight, Dido and Aeneas (EN)</option>
+          <option value="destructions-our-delight.mid">Destruction's Our Delight, Dido and Aeneas (EN)</option>
+          <option value="great-minds-against-themselves.mid">Great Minds Against Themselves Conspire, Dido and Aeneas (EN)</option>
+          <option value="with-drooping-wings.mid">With Drooping Wings, Dido and Aeneas (EN)</option>
+          <option value="banish-sorrow.mid">Banish Sorrow, Dido and Aeneas (EN)</option>
+          <option value="haste-to-town.mid">Haste to Town, Dido and Aeneas (EN)</option>
+          <option value="in-our-deep-vaulted-cell.mid">In Our Deep Vaulted Cell, Dido and Aeneas (EN)</option>
+          <option value="thanks-to-these-lonesome-vales.mid">Thanks to These Lonesome Vales, Dido and Aeneas (EN)</option>
+          <option value="ho-ho-ho.mid">Ho Ho Ho (witches), Dido and Aeneas (EN)</option>
+        </optgroup>
+        <optgroup label="Folk &amp; part-songs">
+          <option value="heidenroeslein.mid">Heidenröslein (DE)</option>
+          <option value="ode-to-joy.mid">Ode to Joy (Freude, schöner Götterfunken) (DE)</option>
+          <option value="in-stiller-nacht.mid">In stiller Nacht (DE)</option>
+          <option value="aennchen-von-tharau.mid">Ännchen von Tharau (DE)</option>
+          <option value="helan-gar.mid">Helan går (SV)</option>
+        </optgroup>
       </select>
       <button id="play"><span class="led" aria-hidden="true"></span><span id="play-label">Play</span></button>
       <div class="transport"><div class="bar"><div id="fill"></div></div><span id="time">0:00 / 0:00</span></div>

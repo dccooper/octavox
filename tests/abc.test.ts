@@ -76,4 +76,13 @@ describe('abc', () => {
   it('test_bad', () => {
     expect(() => readAbc('X:1\nT:x\nA B C')).toThrow('not an ABC tune');
   });
+  it('test_open_hymnal_style', () => {
+    // comment lines inside the tune, inline [V: id] switches, verse numbers, inline [Q:]
+    const r = readAbc('X: 1\nT: T\nL: 1/4\nV: S1V1\nV: S2V1\nK: C\n%\n%%MIDI program 1 0\n% 1\n[V: S1V1] [Q:1/4=160] C D\nw: 1.~Hap- py\nw: 2.~Oth- er\n[V: S2V1] E, F,\n');
+    expect(r.bpm).toBe(160);
+    expect(r.lines.map(l => [l.id, l.notes.map(n => n[0]), l.lyrics])).toEqual([
+      ['S1V1', [60, 62], 'Hap-py'],
+      ['S2V1', [52, 53], ''],
+    ]);
+  });
 });

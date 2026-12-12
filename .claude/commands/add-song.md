@@ -11,5 +11,5 @@ Add the song from `$ARGUMENTS` to the choir. Follow `docs/song-import.md` and `d
 5. Write the song: `npx tsx tools/lines.ts <file> --map S=<id>,A=<id>,T=<id>,B=<id> [--transpose N] [--lang L] > <name>.song.json` (in a scratch directory; only the .mid and .lyrics.txt go in `songs/`).
 6. Check espeak output for odd words with `npx tsx -e "import {phonemizeWord} from './tools/phonemize'; console.log(phonemizeWord('<word>','<lang>',<syllables>))"`. Add `"phonemes": {"word": "CODES ..."}` for wrong words (codes are in `src/phonemes.ts`).
 7. Convert: `npx tsx tools/song.ts <name>.song.json songs`.
-8. Paste the printed `<option>` line into the song `<select>` in `index.html`, and add a row to `songs/SOURCES.md` with the source URL, licence and text author.
+8. Paste the printed `<option>` line into the right `<optgroup>` (Holiday, Hymns & chorales, Opera & stage, Folk & part-songs) of the song `<select>` in `index.html`, and add a row to `songs/SOURCES.md` with the source URL, licence and text author.
 9. Render a check (see the existing render tooling in `package.json` scripts or `tools/`), listen or inspect the result, and report what you chose and why.

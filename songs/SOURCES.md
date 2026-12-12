@@ -88,3 +88,29 @@ World), El Grillo (Josquin). Jesus Christ Is Risen Today and It Came Upon the Mi
 
 These melodies were transcribed from memory, and their harmony comes from a simple chord-tone script.
 No material from any firmware or copyrighted arrangement was used.
+
+## Open Hymnal settings
+
+Four-part settings from the [Open Hymnal Project](https://openhymnal.org) ABC collection
+(`OpenHymnal2026.11.abc`, every tune marked "copyright: public domain"), imported with `tools/lines.ts`
+(S1V1/S1V2/S2V1/S2V2 as S/A/T/B) and `tools/song.ts`. First verse only. Source: https://openhymnal.org/OpenHymnal2026.11.abc
+
+| File | Song | Tune and setting | Text | Notes |
+|------|------|------------------|------|-------|
+| god-rest.mid | God Rest Ye Merry Gentlemen | Traditional English; "Carols Old and Carols New", 1918 | Traditional English | |
+| joy-to-the-world.mid | Joy to the World | Antioch, arr. from Handel; setting Lowell Mason, 1836 | Isaac Watts, 1719 | own words per part (tenor and bass enter separately on "and heav'n and nature sing"), written to fit each part's notes; overrides: heav'n, ev'ry |
+| angels-we-have-heard.mid | Angels We Have Heard on High | Gloria, French carol; setting Edward S. Barnes, before 1916 | French carol, tr. James Chadwick, 1862 | |
+| it-came-upon.mid | It Came Upon the Midnight Clear | Carol, Richard S. Willis, 1861; Reformed Church order of worship, 1866 | Edmund H. Sears, 1849 | |
+| i-heard-the-bells.mid | I Heard the Bells on Christmas Day | Waltham, John B. Calkin, 1872; Book of Common Praise, 1885 | Henry Wadsworth Longfellow, 1864 | |
+| be-thou-my-vision.mid | Be Thou My Vision | Slane, traditional Irish; setting Mark Hamilton Dewey, 2007 (Open Hymnal, public domain) | tr. Mary Byrne 1905, Eleanor Hull 1912 | transposed +2 |
+| crown-him.mid | Crown Him with Many Crowns | Diademata, George J. Elvey, 1868 | Matthew Bridges, 1852 | override: heav'nly |
+| all-creatures.mid | All Creatures of Our God and King | Lasst uns erfreuen | Francis of Assisi, tr. William H. Draper, 1919 | |
+| it-is-well.mid | It Is Well with My Soul | Ville du Havre, Philip P. Bliss, 1876 | Horatio G. Spafford, 1873 | |
+| come-thou-fount.mid | Come, Thou Fount of Every Blessing | Nettleton, 1812; "The Evangelical Hymnal", 1921 | Robert Robinson, 1758 | |
+| great-is-thy-faithfulness.mid | Great Is Thy Faithfulness | Faithfulness, William M. Runyan, 1923 | Thomas O. Chisholm, 1923 | public domain in the US (published 1923) |
+| what-a-friend.mid | What a Friend We Have in Jesus | Charles C. Converse, 1868 | Joseph M. Scriven, 1855 | |
+| blessed-assurance.mid | Blessed Assurance | Assurance, Phoebe P. Knapp, 1873 | Fanny Crosby, 1873 | override: blessèd |
+| were-you-there.mid | Were You There? | African-American spiritual; setting attr. C. Winfred Douglas, 1940 (Open Hymnal, public domain) | African-American spiritual | transposed +1 |
+| how-can-i-keep-from-singing.mid | How Can I Keep from Singing? | Robert Lowry, 1869 | attr. Robert Lowry, 1869 | |
+
+Skipped: Away in a Manger and Now Thank We All Our God (two staves with chords, so the four parts can't be separated).

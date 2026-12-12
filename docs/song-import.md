@@ -24,7 +24,7 @@ In Claude Code, `/add-song <file or URL>` runs this whole flow. The `.song.json`
    `npx tsx tools/lines.ts IN --map S=<id>,A=<id>,T=<id>,B=<id> [--transpose N] [--lang L] > OUT.song.json`
    Parts are trimmed to a common start. The default lang is `en`.
 3. Spot-check espeak output for odd words (see below) and add `phonemes` overrides.
-4. Convert: `npx tsx tools/song.ts OUT.song.json songs`, paste the printed `<option>` into the song `<select>` in `index.html`,
+4. Convert: `npx tsx tools/song.ts OUT.song.json songs`, paste the printed `<option>` into the right `<optgroup>` of the song `<select>` in `index.html`,
    and add a `songs/SOURCES.md` row.
 
 ## Choosing parts

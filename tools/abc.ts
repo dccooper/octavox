@@ -43,7 +43,7 @@ function parseTempo(q: string): number | undefined {
 // Turn a w: line into slots; '-' joins a slot to the next, '_' and '*' are holds, '~' joins words, '|' is ignored.
 function slots(w: string): { t: string; join: boolean }[] {
   const out: { t: string; join: boolean }[] = [];
-  for (const word of w.split(/\s+/)) {
+  for (const word of w.trim().replace(/^\d+\.\s*~?/, '').split(/\s+/)) {
     const parts = word.split('-');
     parts.forEach((p, i) => {
       const t = p.replace(/[|~\\]/g, '');
@@ -80,7 +80,8 @@ export function readAbc(text: string): Lines {
   let tup = 0, tupF = 1, brokenNext = 0;
 
   for (let j = x0; j < src.length; j++) {
-    const line = src[j].replace(/(^|\s)%.*$/, '');
+    if (src[j].startsWith('%')) continue; // comment lines are not blank lines
+    let line = src[j].replace(/(^|\s)%.*$/, '');
     if (j > x0 && /^X:/.test(line)) break;
     if (!line.trim()) { if (sawK) break; continue; }
     const f = /^([A-Za-z+]):\s*(.*)$/.exec(line);
@@ -97,6 +98,9 @@ export function readAbc(text: string): Lines {
       continue;
     }
     if (!sawK) continue;
+    const iv = /^\s*\[V:\s*([^\]]*)\]/.exec(line); // inline voice switch at line start
+    if (iv) { setVoice(iv[1]); line = line.slice(iv[0].length); if (!line.trim()) continue; }
+    for (const q of line.matchAll(/\[Q:([^\]]*)\]/g)) bpm ??= parseTempo(q[1]);
     const v = (cur ??= voice('1'));
     const li = v.lines++;
     const push = (pitch: number, beats: number, tie = false) => {

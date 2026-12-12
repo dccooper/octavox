@@ -139,7 +139,7 @@ export function initUi(doc: Document): void {
     let song: Song;
     let httpStatus: number | undefined;
     try {
-      const res = await fetch(`/${file}`);
+      const res = await fetch(`${import.meta.env.BASE_URL}${file}`);
       httpStatus = res.status;
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       song = parseMidi(new Uint8Array(await res.arrayBuffer()));

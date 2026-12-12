@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { gainsFor, segmentAt, loadErrorMessage, positionAt } from '../src/player';
+import { gainsFor, segmentAt, loadErrorMessage, positionAt, formatTime } from '../src/player';
 import type { Segment } from '../src/types';
 
 describe('gainsFor', () => {
@@ -54,5 +54,15 @@ describe('loadErrorMessage / positionAt', () => {
     const src = readFileSync('src/ui.ts', 'utf8');
     expect(src).toContain('res.ok');
     expect(src).toContain('starting');
+  });
+});
+
+describe('formatTime', () => {
+  it('formats seconds as m:ss, flooring and clamping at 0', () => {
+    expect(formatTime(0)).toBe('0:00');
+    expect(formatTime(9.9)).toBe('0:09');
+    expect(formatTime(151.2)).toBe('2:31');
+    expect(formatTime(-3)).toBe('0:00');
+    expect(formatTime(NaN)).toBe('0:00');
   });
 });

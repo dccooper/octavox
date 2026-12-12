@@ -3,7 +3,7 @@ import { allocate, DOLLS } from './choir';
 import { renderVoice, REVERB_T60 } from './synth';
 import { mixdown, encodeWav } from './wav';
 import { drawDoll } from './art';
-import { segmentAt, gainsFor, loadErrorMessage, positionAt, MASTER_GAIN } from './player';
+import { segmentAt, gainsFor, loadErrorMessage, positionAt, formatTime, MASTER_GAIN } from './player';
 import { segmentNote, mouthFor } from './phonemes';
 import { applyLeads } from './timing';
 import type { Note, Segment, Song } from './types';
@@ -32,9 +32,12 @@ export function initUi(doc: Document): void {
   const grid = $('grid');
   const sel = $<HTMLSelectElement>('song');
   const playBtn = $<HTMLButtonElement>('play');
+  const playLabel = $('play-label');
   const lofi = $<HTMLInputElement>('lofi');
   const wavBtn = $<HTMLButtonElement>('wav');
   const status = $('status');
+  const fill = $('fill');
+  const time = $('time');
 
   const muted = new Set<string>();
   let solo: string | null = null;
@@ -59,12 +62,19 @@ export function initUi(doc: Document): void {
       if (c.gain) c.gain.gain.value = g[i];
       c.root.classList.toggle('muted', g[i] === 0);
       c.root.classList.toggle('solo', solo === c.name);
+      c.root.setAttribute('aria-pressed', String(g[i] === 0));
     });
+  }
+
+  function showTime(t: number): void {
+    fill.style.width = `${duration > 0 ? Math.min(100, (100 * t) / duration) : 0}%`;
+    time.textContent = `${formatTime(t)} / ${formatTime(duration)}`;
   }
 
   function draw(c: Cell, mouth: string, syl: string): void {
     const off = gains()[cells.indexOf(c)] === 0;
     c.pre.textContent = drawDoll(c.name, off ? ' ' : mouth, off);
+    c.root.classList.toggle('singing', !off && mouth !== '.');
     c.syl.textContent = syl;
   }
 
@@ -73,19 +83,44 @@ export function initUi(doc: Document): void {
     cells = DOLLS.map((d) => {
       const root = doc.createElement('div');
       root.className = 'doll';
+      root.tabIndex = 0;
+      root.setAttribute('role', 'button');
+      root.setAttribute('aria-label', `${d.name}, ${d.voice}: Enter to mute, Shift+Enter to solo`);
+      const lcd = doc.createElement('div');
+      lcd.className = 'lcd';
       const pre = doc.createElement('pre');
-      const info = doc.createElement('div');
-      info.textContent = `${d.name} - ${d.voice}`;
+      pre.setAttribute('aria-hidden', 'true');
       const syl = doc.createElement('div');
       syl.className = 'syl';
-      root.append(pre, info, syl);
+      lcd.append(pre, syl);
+      const plate = doc.createElement('div');
+      plate.className = 'plate';
+      const label = doc.createElement('div');
+      const name = doc.createElement('div');
+      name.className = 'name';
+      name.textContent = d.name;
+      const part = doc.createElement('div');
+      part.className = 'part';
+      part.textContent = d.voice;
+      label.append(name, part);
+      const led = doc.createElement('span');
+      led.className = 'led';
+      led.setAttribute('aria-hidden', 'true');
+      plate.append(label, led);
+      root.append(lcd, plate);
       const cell: Cell = { name: d.name, root, pre, syl, buffer: new Float32Array(0), segs: [], labels: [] };
-      root.addEventListener('click', (e) => {
-        if (e.shiftKey) solo = solo === d.name ? null : d.name;
+      const toggle = (shift: boolean) => {
+        if (shift) solo = solo === d.name ? null : d.name;
         else if (muted.has(d.name)) muted.delete(d.name);
         else muted.add(d.name);
         applyGains();
-        draw(cell, '.', '');
+        cells.forEach((c) => draw(c, '.', ''));
+      };
+      root.addEventListener('click', (e) => toggle(e.shiftKey));
+      root.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        toggle(e.shiftKey);
       });
       grid.append(root);
       return cell;
@@ -95,7 +130,7 @@ export function initUi(doc: Document): void {
   async function load(): Promise<void> {
     const id = ++loadId;
     stop(true);
-    status.textContent = 'rendering…';
+    status.textContent = 'Rendering…';
     const t0 = performance.now();
     loading = true;
     playBtn.disabled = true;
@@ -133,7 +168,8 @@ export function initUi(doc: Document): void {
     cells.forEach((c, i) => Object.assign(c, next[i]));
     const ms = Math.round(performance.now() - t0);
     console.info(`render ${ms} ms`);
-    status.textContent = `rendered in ${ms} ms`;
+    status.textContent = `Rendered in ${ms} ms`;
+    showTime(0);
     cells.forEach((c) => draw(c, '.', ''));
     applyGains();
     loading = false;
@@ -150,7 +186,9 @@ export function initUi(doc: Document): void {
     if (playing && ctx && !reset) offset = positionAt(ctx.currentTime, startTime, duration);
     if (reset) offset = 0;
     playing = false;
-    playBtn.textContent = 'Play';
+    playLabel.textContent = 'Play';
+    playBtn.classList.remove('on');
+    showTime(offset);
   }
 
   function tick(): void {
@@ -161,6 +199,7 @@ export function initUi(doc: Document): void {
       cells.forEach((c) => draw(c, '.', ''));
       return;
     }
+    showTime(t);
     for (const c of cells) {
       const seg = segmentAt(c.segs, t);
       const lab = c.labels.find((l) => t >= l.start && t < l.end);
@@ -196,7 +235,8 @@ export function initUi(doc: Document): void {
     });
     startTime = ctx.currentTime - offset;
     playing = true;
-    playBtn.textContent = 'Pause';
+    playLabel.textContent = 'Pause';
+    playBtn.classList.add('on');
     raf = requestAnimationFrame(tick);
   }
 

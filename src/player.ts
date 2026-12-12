@@ -25,3 +25,9 @@ export function positionAt(now: number, startTime: number, duration: number): nu
 
 /** Master gain before the destination: measured, 1/√8 keeps the 8-voice sum under 1.0 for all 44 songs (worst 0.76). */
 export const MASTER_GAIN = 1 / Math.sqrt(8);
+
+/** Seconds as m:ss for the transport readout. */
+export function formatTime(sec: number): string {
+  const s = Number.isFinite(sec) && sec > 0 ? Math.floor(sec) : 0;
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}

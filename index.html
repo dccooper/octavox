@@ -2,73 +2,159 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Octavox</title>
 <style>
-  body { background: #111; color: #ddd; font-family: monospace; margin: 1rem; }
-  #controls { margin-bottom: 1rem; display: flex; gap: 1rem; align-items: center; }
-  #grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
-  .doll { cursor: pointer; user-select: none; text-align: center; }
-  .doll pre { display: inline-block; text-align: left; margin: 0; font-family: "Cascadia Mono", Consolas, "DejaVu Sans Mono", Menlo, monospace; line-height: 1.15; }
-  .doll.muted { opacity: 0.5; }
-  .doll.solo { color: #8f8; }
-  .syl { color: #fc6; min-height: 1.2em; }
-  select, button { background: #222; color: #ddd; border: 1px solid #555; font-family: monospace; }
+  /* Cassette-futurism speech unit (docs/features/ui-cassette.md) */
+  :root {
+    --putty: #c8c0ae; --putty-hi: #ddd6c6; --putty-lo: #a39b88;
+    --deck: #3a332c; --deck-lo: #26211c; --glass: #141512;
+    --vfd: #7ff5dc; --vfd-dim: #2c5a50;
+    --amber: #f2a541; --orange: #e0662f; --rust: #b3402a; --brown: #5a2e22;
+    --ink: #2b2620; --ink-soft: #5e564a;
+    --ui: "Eurostile", "Microgramma", "Bahnschrift", "DIN Alternate", "Segoe UI", system-ui, sans-serif;
+    --mono: "Cascadia Mono", Consolas, "DejaVu Sans Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; color: var(--ink); font: 15px/1.5 var(--ui);
+         background: var(--putty-lo) repeating-linear-gradient(90deg, transparent 0 3px, rgba(0,0,0,.035) 3px 4px); }
+  main { max-width: 66rem; margin: 2rem auto; padding: 2rem 2rem 1.5rem; background: var(--putty); border-radius: 22px;
+         box-shadow: inset 0 2px 0 var(--putty-hi), inset 0 -3px 0 var(--putty-lo), 0 18px 40px rgba(40,30,20,.35); }
+
+  /* name plate, stripe band, speaker grille */
+  header { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 1.5rem; }
+  h1 { margin: 0; font-size: 3rem; line-height: 1; font-weight: 700; letter-spacing: 0.08em; font-style: italic; color: var(--ink);
+       text-shadow: 0 1px 0 var(--putty-hi), 0 -1px 0 rgba(0,0,0,.15); }
+  .model { margin: 0.35rem 0 0; color: var(--ink-soft); letter-spacing: 0.06em; }
+  .grille { width: 9rem; height: 3.6rem; border-radius: 10px; background: var(--putty-lo)
+            radial-gradient(circle, var(--deck-lo) 1.6px, transparent 2.2px) 0 0 / 9px 9px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,.3); }
+  .stripes { height: 18px; margin: 1.25rem -2rem 1.5rem;
+             background: linear-gradient(var(--amber) 0 25%, var(--orange) 25% 50%, var(--rust) 50% 75%, var(--brown) 75%); }
+  .lede { margin: 0 0 1rem; color: var(--ink-soft); max-width: 40rem; }
+
+  /* control deck */
+  #controls { display: flex; flex-wrap: wrap; gap: 0.8rem 1rem; align-items: center; padding: 1rem;
+              background: var(--deck); border-radius: 14px; box-shadow: inset 0 3px 8px rgba(0,0,0,.5); margin-bottom: 1.75rem; color: var(--putty-hi); }
+  select, button { font: inherit; letter-spacing: 0.04em; border: 0; border-radius: 6px; padding: 0.5rem 0.9rem; }
+  select { flex: 1 1 15rem; max-width: 23rem; background: var(--glass); color: var(--vfd); text-shadow: 0 0 6px rgba(127,245,220,.6);
+           box-shadow: inset 0 2px 5px rgba(0,0,0,.7); }
+  button { cursor: pointer; color: var(--ink); background: var(--putty); box-shadow: 0 3px 0 var(--putty-lo), inset 0 1px 0 var(--putty-hi); }
+  button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--putty-lo); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  #play { min-width: 7.5rem; font-weight: 700; background: var(--orange); color: #fff4e6; box-shadow: 0 3px 0 var(--rust), inset 0 1px 0 rgba(255,255,255,.25); }
+  .led { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 0.5rem; vertical-align: 1px; background: #4a1c12; box-shadow: inset 0 1px 1px rgba(0,0,0,.5); }
+  #play.on .led, .switch:has(input:checked) .led { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+  .transport { display: flex; align-items: center; gap: 0.7rem; flex: 2 1 14rem; }
+  .bar { flex: 1; height: 10px; padding: 2px; border-radius: 3px; background: var(--glass); box-shadow: inset 0 1px 3px rgba(0,0,0,.7); }
+  #fill { height: 100%; width: 0; background: repeating-linear-gradient(90deg, var(--vfd) 0 5px, transparent 5px 7px); filter: drop-shadow(0 0 3px var(--vfd)); }
+  #time { font-family: var(--mono); color: var(--vfd); text-shadow: 0 0 6px rgba(127,245,220,.6); white-space: nowrap;
+          background: var(--glass); padding: 0.3rem 0.55rem; border-radius: 4px; box-shadow: inset 0 2px 4px rgba(0,0,0,.7); }
+  .switch { display: inline-flex; align-items: center; cursor: pointer; padding: 0.5rem 0.9rem; border-radius: 6px; background: var(--putty); color: var(--ink);
+            box-shadow: 0 3px 0 var(--putty-lo), inset 0 1px 0 var(--putty-hi); }
+  .switch input { position: absolute; opacity: 0; pointer-events: none; }
+
+  /* the singers: one VFD window each */
+  #grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem 1.1rem; }
+  .doll { display: flex; flex-direction: column; cursor: pointer; user-select: none; border-radius: 14px; outline: none; }
+  .lcd { position: relative; display: flex; flex-direction: column; align-items: center; padding: 1rem 0.5rem 0.6rem; border-radius: 12px;
+         background: var(--glass); color: var(--vfd); border: 6px solid var(--deck); text-shadow: 0 0 4px rgba(127,245,220,.75), 0 0 12px rgba(127,245,220,.35);
+         box-shadow: inset 0 4px 12px rgba(0,0,0,.8), 0 2px 0 var(--putty-hi); overflow: hidden; }
+  .lcd::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+                background: repeating-linear-gradient(transparent 0 2px, rgba(0,0,0,.22) 2px 3px); }
+  .doll pre { margin: 0; font-family: var(--mono); font-size: 1.2rem; line-height: 1.15; }
+  .syl { font-family: var(--mono); min-height: 1.5em; margin-top: 0.4rem; color: var(--amber); text-shadow: 0 0 6px rgba(242,165,65,.6); }
+  .plate { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.6rem; padding: 0 0.3rem; }
+  .name { font-weight: 700; letter-spacing: 0.04em; }
+  .part { color: var(--ink-soft); font-size: 0.85rem; }
+  .doll .led { margin: 0; }
+  .doll.singing .led { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+  .doll.muted .lcd { color: var(--vfd-dim); text-shadow: none; }
+  .doll.muted .part::after { content: ", muted"; }
+  .doll.solo .lcd { border-color: var(--orange); }
+  .doll.solo .part::after { content: ", solo"; }
+  .doll:focus-visible, button:focus-visible, select:focus-visible, .switch:has(input:focus-visible) { outline: 3px solid var(--orange); outline-offset: 3px; }
+
+  footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; margin-top: 1.75rem; padding-top: 1rem;
+           border-top: 2px solid var(--putty-lo); color: var(--ink-soft); font-size: 0.85rem; }
+  @media (max-width: 760px) {
+    main { margin: 0; border-radius: 0; padding: 1.25rem 1rem; }
+    .stripes { margin: 1rem -1rem 1.25rem; }
+    #grid { grid-template-columns: repeat(2, 1fr); }
+    h1 { font-size: 2.2rem; } .grille { width: 5rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { button:active { transform: none; } }
 </style>
 </head>
 <body>
-<div id="controls">
-  <select id="song">
-    <option value="silent-night.mid">Silent Night (EN)</option>
-    <option value="adeste-fideles.mid">Adeste Fideles (LA)</option>
-    <option value="in-the-bleak-midwinter.mid">In the Bleak Midwinter (EN)</option>
-    <option value="ein-feste-burg.mid">Ein feste Burg (DE)</option>
-    <option value="es-ist-ein-ros.mid">Es ist ein Ros entsprungen (DE)</option>
-    <option value="what-child-is-this.mid">What Child Is This (EN)</option>
-    <option value="heidenroeslein.mid">Heidenröslein (DE)</option>
-    <option value="o-haupt-voll-blut.mid">O Haupt voll Blut und Wunden (DE)</option>
-    <option value="hark-the-herald.mid">Hark! The Herald Angels Sing (EN)</option>
-    <option value="amazing-grace.mid">Amazing Grace (EN)</option>
-    <option value="ode-to-joy.mid">Ode to Joy (Freude, schöner Götterfunken) (DE)</option>
-    <option value="o-little-town.mid">O Little Town of Bethlehem (EN)</option>
-    <option value="the-first-noel.mid">The First Noel (EN)</option>
-    <option value="tryggare-kan-ingen-vara.mid">Tryggare kan ingen vara (SV)</option>
-    <option value="o-come-emmanuel.mid">O Come, O Come, Emmanuel (EN)</option>
-    <option value="vom-himmel-hoch.mid">Vom Himmel hoch (DE)</option>
-    <option value="old-hundredth.mid">Old Hundredth (Doxology) (EN)</option>
-    <option value="in-stiller-nacht.mid">In stiller Nacht (DE)</option>
-    <option value="holy-holy-holy.mid">Holy, Holy, Holy (EN)</option>
-    <option value="o-god-our-help.mid">O God, Our Help in Ages Past (EN)</option>
-    <option value="abide-with-me.mid">Abide with Me (EN)</option>
-    <option value="nearer-my-god.mid">Nearer, My God, to Thee (EN)</option>
-    <option value="fairest-lord-jesus.mid">Fairest Lord Jesus (EN)</option>
-    <option value="lobe-den-herren.mid">Lobe den Herren (DE)</option>
-    <option value="angels-from-the-realms.mid">Angels from the Realms of Glory (EN)</option>
-    <option value="once-in-royal.mid">Once in Royal David's City (EN)</option>
-    <option value="rock-of-ages.mid">Rock of Ages (EN)</option>
-    <option value="immortal-invisible.mid">Immortal, Invisible (EN)</option>
-    <option value="aennchen-von-tharau.mid">Ännchen von Tharau (DE)</option>
-    <option value="when-monarchs-unite.mid">When Monarchs Unite, Dido and Aeneas (EN)</option>
-    <option value="fear-no-danger.mid">Fear No Danger, Dido and Aeneas (EN)</option>
-    <option value="cupid-only-throws-the-dart.mid">Cupid Only Throws the Dart, Dido and Aeneas (EN)</option>
-    <option value="to-the-hills-and-the-vales.mid">To the Hills and the Vales, Dido and Aeneas (EN)</option>
-    <option value="harms-our-delight.mid">Harm's Our Delight, Dido and Aeneas (EN)</option>
-    <option value="destructions-our-delight.mid">Destruction's Our Delight, Dido and Aeneas (EN)</option>
-    <option value="great-minds-against-themselves.mid">Great Minds Against Themselves Conspire, Dido and Aeneas (EN)</option>
-    <option value="with-drooping-wings.mid">With Drooping Wings, Dido and Aeneas (EN)</option>
-    <option value="banish-sorrow.mid">Banish Sorrow, Dido and Aeneas (EN)</option>
-    <option value="haste-to-town.mid">Haste to Town, Dido and Aeneas (EN)</option>
-    <option value="in-our-deep-vaulted-cell.mid">In Our Deep Vaulted Cell, Dido and Aeneas (EN)</option>
-    <option value="thanks-to-these-lonesome-vales.mid">Thanks to These Lonesome Vales, Dido and Aeneas (EN)</option>
-    <option value="ho-ho-ho.mid">Ho Ho Ho (witches), Dido and Aeneas (EN)</option>
-    <option value="o-tannenbaum.mid">O Tannenbaum (DE)</option>
-    <option value="helan-gar.mid">Helan går (SV)</option>
-  </select>
-  <button id="play">Play</button>
-  <label><input type="checkbox" id="lofi" checked> lo-fi</label>
-  <button id="wav">Render WAV</button>
-  <span id="status"></span>
-</div>
-<div id="grid"></div>
+<main>
+  <header>
+    <div>
+      <h1>OCTAVOX</h1>
+      <p class="model">OV-8 speech choir</p>
+    </div>
+    <div class="grille" aria-hidden="true"></div>
+  </header>
+  <div class="stripes" aria-hidden="true"></div>
+  <p class="lede">Eight robot singers in four parts. Pick a song and press Play.</p>
+  <div id="controls">
+      <select id="song" aria-label="Song">
+        <option value="silent-night.mid">Silent Night (EN)</option>
+        <option value="adeste-fideles.mid">Adeste Fideles (LA)</option>
+        <option value="in-the-bleak-midwinter.mid">In the Bleak Midwinter (EN)</option>
+        <option value="ein-feste-burg.mid">Ein feste Burg (DE)</option>
+        <option value="es-ist-ein-ros.mid">Es ist ein Ros entsprungen (DE)</option>
+        <option value="what-child-is-this.mid">What Child Is This (EN)</option>
+        <option value="heidenroeslein.mid">Heidenröslein (DE)</option>
+        <option value="o-haupt-voll-blut.mid">O Haupt voll Blut und Wunden (DE)</option>
+        <option value="hark-the-herald.mid">Hark! The Herald Angels Sing (EN)</option>
+        <option value="amazing-grace.mid">Amazing Grace (EN)</option>
+        <option value="ode-to-joy.mid">Ode to Joy (Freude, schöner Götterfunken) (DE)</option>
+        <option value="o-little-town.mid">O Little Town of Bethlehem (EN)</option>
+        <option value="the-first-noel.mid">The First Noel (EN)</option>
+        <option value="tryggare-kan-ingen-vara.mid">Tryggare kan ingen vara (SV)</option>
+        <option value="o-come-emmanuel.mid">O Come, O Come, Emmanuel (EN)</option>
+        <option value="vom-himmel-hoch.mid">Vom Himmel hoch (DE)</option>
+        <option value="old-hundredth.mid">Old Hundredth (Doxology) (EN)</option>
+        <option value="in-stiller-nacht.mid">In stiller Nacht (DE)</option>
+        <option value="holy-holy-holy.mid">Holy, Holy, Holy (EN)</option>
+        <option value="o-god-our-help.mid">O God, Our Help in Ages Past (EN)</option>
+        <option value="abide-with-me.mid">Abide with Me (EN)</option>
+        <option value="nearer-my-god.mid">Nearer, My God, to Thee (EN)</option>
+        <option value="fairest-lord-jesus.mid">Fairest Lord Jesus (EN)</option>
+        <option value="lobe-den-herren.mid">Lobe den Herren (DE)</option>
+        <option value="angels-from-the-realms.mid">Angels from the Realms of Glory (EN)</option>
+        <option value="once-in-royal.mid">Once in Royal David's City (EN)</option>
+        <option value="rock-of-ages.mid">Rock of Ages (EN)</option>
+        <option value="immortal-invisible.mid">Immortal, Invisible (EN)</option>
+        <option value="aennchen-von-tharau.mid">Ännchen von Tharau (DE)</option>
+        <option value="when-monarchs-unite.mid">When Monarchs Unite, Dido and Aeneas (EN)</option>
+        <option value="fear-no-danger.mid">Fear No Danger, Dido and Aeneas (EN)</option>
+        <option value="cupid-only-throws-the-dart.mid">Cupid Only Throws the Dart, Dido and Aeneas (EN)</option>
+        <option value="to-the-hills-and-the-vales.mid">To the Hills and the Vales, Dido and Aeneas (EN)</option>
+        <option value="harms-our-delight.mid">Harm's Our Delight, Dido and Aeneas (EN)</option>
+        <option value="destructions-our-delight.mid">Destruction's Our Delight, Dido and Aeneas (EN)</option>
+        <option value="great-minds-against-themselves.mid">Great Minds Against Themselves Conspire, Dido and Aeneas (EN)</option>
+        <option value="with-drooping-wings.mid">With Drooping Wings, Dido and Aeneas (EN)</option>
+        <option value="banish-sorrow.mid">Banish Sorrow, Dido and Aeneas (EN)</option>
+        <option value="haste-to-town.mid">Haste to Town, Dido and Aeneas (EN)</option>
+        <option value="in-our-deep-vaulted-cell.mid">In Our Deep Vaulted Cell, Dido and Aeneas (EN)</option>
+        <option value="thanks-to-these-lonesome-vales.mid">Thanks to These Lonesome Vales, Dido and Aeneas (EN)</option>
+        <option value="ho-ho-ho.mid">Ho Ho Ho (witches), Dido and Aeneas (EN)</option>
+        <option value="o-tannenbaum.mid">O Tannenbaum (DE)</option>
+        <option value="helan-gar.mid">Helan går (SV)</option>
+      </select>
+      <button id="play"><span class="led" aria-hidden="true"></span><span id="play-label">Play</span></button>
+      <div class="transport"><div class="bar"><div id="fill"></div></div><span id="time">0:00 / 0:00</span></div>
+      <label class="switch"><input type="checkbox" id="lofi" checked><span class="led" aria-hidden="true"></span>Lo-fi</label>
+      <button id="wav">Save WAV</button>
+  </div>
+  <div id="grid"></div>
+  <footer>
+    <span>Click a singer to mute them. Shift-click to hear them alone.</span>
+    <span id="status" role="status"></span>
+  </footer>
+</main>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

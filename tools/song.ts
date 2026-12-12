@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { writeMidi } from '../src/midi';
-import { parseSongJson, songJsonLyrics, songJsonToSong } from './songjson';
+import { overrideFn, parseSongJson, songJsonLyrics, songJsonToSong } from './songjson';
 import { applyLyrics, phonemizeWord } from './phonemize';
 
 function main(): void {
@@ -16,7 +16,7 @@ function main(): void {
   try {
     const sj = parseSongJson(readFileSync(input, 'utf8'));
     const lyrics = songJsonLyrics(sj);
-    const song = applyLyrics(songJsonToSong(sj), lyrics, (w, n) => phonemizeWord(w, sj.lang, n));
+    const song = applyLyrics(songJsonToSong(sj), lyrics, overrideFn(sj, (w, n) => phonemizeWord(w, sj.lang, n)));
     const mid = Buffer.from(writeMidi(song)); // everything is built before any file is written
     const name = basename(input).replace(/\.song\.json$|\.json$/i, '');
     mkdirSync(outDir, { recursive: true });

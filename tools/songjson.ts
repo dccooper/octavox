@@ -1,7 +1,8 @@
 // Offline format: an LLM-writable .song.json -> Song (+ lyrics text), validated.
 import type { Song, Track } from '../src/types.js';
+import { PHONEMES } from '../src/phonemes.js';
 
-export interface SongJson { title: string; lang: string; bpm: number; parts: Partial<Record<'S'|'A'|'T'|'B', { notes: [number, number][]; lyrics?: string }>> }
+export interface SongJson { title: string; lang: string; bpm: number; parts: Partial<Record<'S'|'A'|'T'|'B', { notes: [number, number][]; lyrics?: string }>>; phonemes?: Record<string, string> }
 
 const ORDER = ['S', 'A', 'T', 'B'] as const;
 const NAMES = { S: 'Soprano', A: 'Alto', T: 'Tenor', B: 'Bass' } as const;
@@ -10,6 +11,10 @@ const clean = (s: string) => s.replace(/^﻿/, '').normalize('NFC').split(/\s+/)
 // ponytail: syllables = tokens split on whitespace and '-'; '_' is one (a hold)
 // mirrors applyLyrics in phonemize.ts: punctuation-only tokens count 0, "_" counts 1
 const syllables = (lyrics: string) => clean(lyrics).split(/\s+/).reduce((n, tok) => n + tok.replace(/[\u2018\u2019\u02BC]/g, "'").split("-").map((p) => (p === "_" ? p : p.replace(/[^\p{L}\p{N}']/gu, ""))).filter(Boolean).length, 0);
+
+// override keys: lowercase, NFC, curly apostrophes -> "'" (same rule for map keys and looked-up words)
+const wordKey = (w: string) => w.normalize('NFC').toLowerCase().replace(/[\u2018\u2019\u02BC]/g, "'");
+const codesOf = (v: string) => v.split(/\s+/).filter(Boolean);
 
 export function parseSongJson(text: string): SongJson {
   let j: any;
@@ -41,7 +46,19 @@ export function parseSongJson(text: string): SongJson {
       }
     }
   }
+  if (j.phonemes !== undefined) {
+    if (!j.phonemes || typeof j.phonemes !== 'object' || Array.isArray(j.phonemes)) throw new Error('phonemes must be an object of word -> codes');
+    for (const [w, v] of Object.entries(j.phonemes)) {
+      if (typeof v !== 'string' || !codesOf(v).length) throw new Error(`phonemes["${w}"]: expected space-separated codes`);
+      for (const c of codesOf(v)) if (!Object.hasOwn(PHONEMES, c)) throw new Error(`phonemes["${w}"]: unknown code ${c}`);
+    }
+  }
   return j as SongJson;
+}
+
+export function overrideFn(sj: SongJson, base: (w: string, n: number) => string[]): (w: string, n: number) => string[] {
+  const map = new Map(Object.entries(sj.phonemes ?? {}).map(([w, v]) => [wordKey(w), codesOf(v)]));
+  return (w, n) => map.get(wordKey(w))?.slice() ?? base(w, n);
 }
 
 export function songJsonToSong(s: SongJson): Song {

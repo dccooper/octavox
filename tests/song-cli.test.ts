@@ -44,4 +44,17 @@ describe('song CLI', () => {
     expect(r.status).toBe(0);
     expect(r.stdout).toContain("A&lt;b>&quot; (EN)");
   }, 60000);
+
+  it('test_cli_override', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'song ov '));
+    const first = (phonemes?: Record<string, string>) => {
+      const f = join(dir, `ov${phonemes ? 1 : 0}.song.json`);
+      writeFileSync(f, JSON.stringify({ title: 'O', lang: 'en', bpm: 60, parts: { S: { notes: [[60, 1]], lyrics: 'ALL' } }, ...(phonemes && { phonemes }) }));
+      const r = run(f, join(dir, 'out'));
+      expect(r.stderr).toBe('');
+      return parseMidi(new Uint8Array(readFileSync(join(dir, 'out', `ov${phonemes ? 1 : 0}.mid`)))).tracks[0].notes[0].phonemes;
+    };
+    expect(first()).not.toEqual(['AA', 'L']);
+    expect(first({ all: 'AA L' })).toEqual(['AA', 'L']);
+  }, 60000);
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseSongJson, songJsonToSong, songJsonLyrics } from '../tools/songjson.js';
+import { parseSongJson, songJsonToSong, songJsonLyrics, overrideFn } from '../tools/songjson.js';
 
 const base = '{"title":"T","lang":"en","bpm":60,"parts":{"S":{"notes":[[60,1],[0,1],[62,2]],"lyrics":"Hel-lo"}}}';
 const mk = (parts: unknown, extra: object = {}) => JSON.stringify({ title: 'T', lang: 'en', bpm: 60, parts, ...extra });
@@ -59,4 +59,27 @@ describe('songjson', () => {
     expect(tr.map((t) => t.name)).toEqual(["Soprano", "Alto", "Tenor"]);
     expect(tr[1].notes).toEqual([]);
   });
+  it('test_unknown_code', () => {
+    expect(() => parseSongJson(mk({ S: { notes: [[60, 1]] } }, { phonemes: { kyrie: 'K QQ' } }))).toThrow('phonemes["kyrie"]: unknown code QQ');
+  });
+  it('test_not_object', () => {
+    for (const bad of [['a'], 'x', null]) expect(() => parseSongJson(mk({ S: { notes: [[60, 1]] } }, { phonemes: bad }))).toThrow('phonemes must be an object of word -> codes');
+    expect(() => parseSongJson(mk({ S: { notes: [[60, 1]] } }, { phonemes: { a: 5 } }))).toThrow('phonemes["a"]');
+  });
+  it('test_override_examples', () => {
+    const base = (w: string, n: number) => ['B', w, String(n)];
+    const sj = parseSongJson(mk({ S: { notes: [[60, 1]] } }, { phonemes: { Kyrie: 'K IY R IY EH' } }));
+    expect(overrideFn(sj, base)('kyrie', 3)).toEqual(['K', 'IY', 'R', 'IY', 'EH']);
+    expect(overrideFn(parseSongJson(base_), base)('x', 1)).toEqual(['B', 'x', '1']);
+  });
+  it('test_case', () => {
+    const base = () => ['B'];
+    const sj = parseSongJson(mk({ S: { notes: [[60, 1]] } }, { phonemes: { "Ch\u2019io": 'K IY', "o'er": 'OW ER' } }));
+    const f = overrideFn(sj, base);
+    expect(f('ch\u2019io', 1)).toEqual(['K', 'IY']);
+    expect(f("CH'IO", 1)).toEqual(['K', 'IY']);
+    expect(f('o\u02BCer', 1)).toEqual(['OW', 'ER']);
+    expect(f('other', 1)).toEqual(['B']);
+  });
 });
+const base_ = base;

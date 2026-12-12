@@ -24,7 +24,7 @@ const track = (b: Float32Array, t0: number, t1: number, step = 0.01) => {
 };
 const halfSpread = (tr: { c: number }[]) => (Math.max(...tr.map((p) => p.c)) - Math.min(...tr.map((p) => p.c))) / 2;
 
-const GOLD_SS = 333.0885210; // dry voice checksum; re-pin whenever the voice itself is refitted (last: formant fit, section 3)
+const GOLD_SS = 353.8702405; // dry voice checksum; re-pin whenever the voice itself is refitted (last: chimera ideas: consonant lengths, leads, open quotient)
 
 describe('vibrato (measured from videos)', () => {
   const note = (dur: number): Note => ({ pitch: 69, start: 0, dur, phonemes: ['AA'] });

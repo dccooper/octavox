@@ -1,5 +1,6 @@
 import type { Note, PhonemeSpec } from './types';
 import { phoneme, segmentNote } from './phonemes';
+import { applyLeads } from './timing';
 
 export interface VoiceOpts {
   sampleRate: number;
@@ -23,7 +24,6 @@ const ASP_LEVEL = 0.02; // scaled with NOISE_GAIN
 const GLIDE_AT = 0.5; // diphthong glide starts at this fraction of the vowel (Choir videos)...
 const GLIDE_LEN = 0.15; // ...and lasts this long (s), capped at 40% of the vowel
 const GLIDE_DEPTH = 0.75; // fraction of the way to the glide target (Choir reference: softer 2 kHz band)
-const ARTIC = 0.04; // gap before a consonant-onset note (Choir reference sings slightly detached)
 const BLOCK = 16; // samples between resonator coefficient updates
 const GAIN = 0.12;
 const NOISE_GAIN = 0.05; // noise RMS after band normalisation (Choir reference: consonants are gaps + faint ticks, not hiss)
@@ -123,17 +123,6 @@ export function ensemble(voice: number | undefined): { cents: number; delay: num
   return { cents: ENS_CENTS[i], delay: ENS_DELAY[i], vibHz: ENS_VIB[i] };
 }
 
-/** Shorten a note by ARTIC when the next note follows directly and starts with a consonant. */
-function articulate<T extends Note>(notes: T[]): T[] {
-  const ns = [...notes].sort((a, b) => a.start - b.start);
-  return ns.map((n, i) => {
-    const nx = ns[i + 1];
-    const tied = nx && nx.start - (n.start + n.dur) < 0.01;
-    const consonant = nx && nx.phonemes.length > 0 && !phoneme(nx.phonemes[0]).vowel;
-    return tied && consonant ? { ...n, dur: Math.max(n.dur * 0.5, n.dur - ARTIC) } : n;
-  });
-}
-
 /** Target formants of a phoneme `ts` seconds into its segment (diphthongs glide toward `glide`). */
 export function formantsAt(spec: PhonemeSpec, ts: number, segLen: number, outF: Float64Array = new Float64Array(4)): Float64Array {
   const g = spec.glide;
@@ -190,7 +179,7 @@ export function renderVoice(notes: Note[], opts: VoiceOpts): Float32Array {
   const shaped = [...notes].sort((a, b) => a.start - b.start)
     .map((n, i) => ({ ...n, start: n.start + ens.delay, dur: shape[i].dur, gain: shape[i].gain }));
 
-  for (const note of articulate(shaped)) {
+  for (const note of applyLeads(shaped)) {
     const segs = segmentNote(note);
     if (segs.length === 0) continue;
     const specs = segs.map((s) => phoneme(s.code));

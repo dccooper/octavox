@@ -5,9 +5,15 @@ import { mixdown, encodeWav } from './wav';
 import { drawDoll } from './art';
 import { segmentAt, gainsFor, loadErrorMessage, positionAt, MASTER_GAIN } from './player';
 import { segmentNote, mouthFor } from './phonemes';
-import type { Segment, Song } from './types';
+import { applyLeads } from './timing';
+import type { Note, Segment, Song } from './types';
 
 const SR = 22050;
+
+/** Mouth segments for a doll: the same lead-shifted notes the synth sings. */
+export function leadSegments(notes: Note[]): Segment[] {
+  return applyLeads(notes).flatMap(segmentNote);
+}
 
 interface Cell {
   name: string;
@@ -117,8 +123,8 @@ export function initUi(doc: Document): void {
       const buffer = renderVoice(notes, { sampleRate: SR, duration, lofi: lofi.checked, formantScale: d.formantScale, voice });
       const segs: Segment[] = [];
       const labels: Cell['labels'] = [];
+      segs.push(...leadSegments(notes));
       for (const n of notes) {
-        segs.push(...segmentNote(n));
         labels.push({ start: n.start, end: n.start + n.dur, text: n.phonemes.join(' ') });
       }
       return { buffer, segs, labels };

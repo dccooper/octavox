@@ -160,9 +160,19 @@ export function formantTarget(prev: PhonemeSpec | null, cur: PhonemeSpec, next: 
   return outF;
 }
 
-function glottal(p: number): number {
-  if (p < TP) return 0.5 * (1 - Math.cos((Math.PI * p) / TP));
-  if (p < TP + TN) return Math.cos((Math.PI / 2) * ((p - TP) / TN));
+// Open quotient falls with pitch (Chimera: H1-H2 drops ~4 dB from <=C4 to >=G4); 0.56 at MIDI 60 keeps mid notes as before.
+const OQ_LO = 0.633; // at MIDI 48 and below
+const OQ_HI = 0.487; // at MIDI 72 and above
+export function openQuotient(midi: number): number {
+  const u = Math.min(1, Math.max(0, (midi - 48) / 24));
+  return OQ_LO + (OQ_HI - OQ_LO) * u;
+}
+
+export function glottalPulse(p: number, oq: number): number {
+  const k = oq / (TP + TN);
+  const tp = TP * k, tn = TN * k;
+  if (p < tp) return 0.5 * (1 - Math.cos((Math.PI * p) / tp));
+  if (p < tp + tn) return Math.cos((Math.PI / 2) * ((p - tp) / tn));
   return 0;
 }
 
@@ -206,6 +216,7 @@ export function renderVoice(notes: Note[], opts: VoiceOpts): Float32Array {
     let ms = VOICE_TARGET * VOICE_TARGET; // running mean-square of the voice branch
     const agcA = 1 / (AGC_TAU * sr);
     const vibDepth = vibratoCents(note.dur);
+    const oq = openQuotient(note.pitch);
 
     for (let i = i0; i < i1; i++) {
       const t = i / sr;
@@ -261,7 +272,7 @@ export function renderVoice(notes: Note[], opts: VoiceOpts): Float32Array {
 
       phase += dphase;
       if (phase >= 1) phase -= 1;
-      const g = glottal(phase);
+      const g = glottalPulse(phase, oq);
       const dg = (g - prevG) / dphase / 10; // differentiated flow, f0-independent level
       prevG = g;
 

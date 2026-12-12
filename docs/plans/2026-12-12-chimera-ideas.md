@@ -122,7 +122,7 @@ e.g. openQuotient(40) -> openQuotient(48) (clamped below MIDI 48 and above 72)
 **Notes:** choose the endpoint values so `test_h1h2_drop` lands near 4 dB. `renderVoice` uses `openQuotient(note.pitch)` once per note.
 
 ### T4 wire leads into synth and UI · Complexity 4 (O-2) · Est. context 40k
-**Owns:** src/synth.ts, src/ui.ts, tests/leads.test.ts, tests/musical.test.ts, tests/synth.test.ts
+**Owns:** src/synth.ts, src/ui.ts, tests/leads.test.ts, tests/musical.test.ts, tests/synth.test.ts, tests/choir-match-2.test.ts
 **Components:** 2
 **LOC owned:** 60
 **Tests:** fast

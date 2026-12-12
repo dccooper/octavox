@@ -26,6 +26,9 @@ In Claude Code, `/add-song <file or URL>` runs this whole flow. The `.song.json`
 3. Spot-check espeak output for odd words (see below) and add `phonemes` overrides.
 4. Convert: `npx tsx tools/song.ts OUT.song.json songs`, paste the printed `<option>` into the right `<optgroup>` of the song `<select>` in `index.html`,
    and add a `songs/SOURCES.md` row.
+5. MusicXML with fermatas (chorales): hold them once with
+   `npx tsx tools/fermata.ts songs/NAME.mid IN.mxl --bpm <song bpm> [--beats 1] > tmp.mid && mv tmp.mid songs/NAME.mid`.
+   It stops with an error if a fermata does not fall on a soprano note end (wrong bpm, or the parts were trimmed at the start).
 
 ## Choosing parts
 

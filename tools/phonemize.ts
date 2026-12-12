@@ -107,7 +107,8 @@ const SUNG: Record<string, string[]> = {
   "heav'n": ['HH', 'EH', 'V', 'N'], // espeak: HH IY V N
   "ris'n": ['R', 'IH', 'Z', 'N'], // espeak: R IH S N
   faroff: ['F', 'AA', 'R', 'AO', 'F'], // "far-off"; espeak: F AE R AO F
-  deo: ['D', 'EY', 'OW'], // Latin "day-oh"; espeak en-us says "dee-oh"
+  deo: ['D', 'EY', 'OW'],
+  excelsis: ['EH', 'K', 'SH', 'EH', 'L', 'S', 'IH', 'S'], // church Latin "ek-shel-sis" // Latin "day-oh"; espeak en-us says "dee-oh"
   emmanuel: ['EH', 'M', 'AE', 'N', 'Y', 'UW', 'EH', 'L'], // sung full vowels, not CMUdict's reduced IH ... AH L
 };
 

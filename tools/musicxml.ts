@@ -79,7 +79,7 @@ function xmlText(bytes: Uint8Array): string {
   return new TextDecoder().decode(bytes).replace(/^﻿/, '')
 }
 
-interface Ent { p: number; d: number; lyric?: string }
+interface Ent { p: number; d: number; lyric?: string; f?: boolean }
 
 function lyricOf(n: El): string | undefined {
   const ly = kids(n, 'lyric').find((l) => (l.attrs.number ?? '1') === '1') ?? kids(n, 'lyric')[0]
@@ -127,8 +127,9 @@ export function readMusicXml(bytes: Uint8Array): Lines {
           if (v.end < cursor - EPS) { v.es.push({ p: 0, d: cursor - v.end }); v.last = undefined }
           const tiedStop = p > 0 && kids(n, 'tie').some((t) => t.attrs.type === 'stop')
           const prev = v.es[v.es.length - 1]
-          if (tiedStop && prev && prev.p === p) { prev.d += dur; v.last = prev }
-          else { const e: Ent = { p, d: dur, lyric: p > 0 ? lyricOf(n) : undefined }; v.es.push(e); v.last = e }
+          const f = kids(n, 'notations').some((x) => !!kid(x, 'fermata'))
+          if (tiedStop && prev && prev.p === p) { prev.d += dur; prev.f ||= f; v.last = prev }
+          else { const e: Ent = { p, d: dur, lyric: p > 0 ? lyricOf(n) : undefined, f }; v.es.push(e); v.last = e }
           v.end = cursor + dur
           cursor += dur
         }
@@ -139,7 +140,9 @@ export function readMusicXml(bytes: Uint8Array): Lines {
     const pid = part.attrs.id ?? ''
     for (const [vid, v] of voices) {
       if (!v.es.some((e) => e.p > 0)) continue
-      lines.push({ id: `${pid}/${vid}`, name: names.get(pid) || pid, notes: v.es.map((e) => [e.p, e.d]), lyrics: joinLyrics(v.es) })
+      let t = 0
+      const fermatas = v.es.flatMap((e) => { t += e.d; return e.f && e.p > 0 ? [t] : [] })
+      lines.push({ id: `${pid}/${vid}`, name: names.get(pid) || pid, notes: v.es.map((e) => [e.p, e.d]), lyrics: joinLyrics(v.es), ...(fermatas.length ? { fermatas } : {}) })
     }
   }
   const cr = kids(find(root, 'identification') ?? root, 'creator').find((c) => c.attrs.type === 'composer')

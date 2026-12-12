@@ -130,3 +130,13 @@ describe('readMusicXml', () => {
     expect(readMusicXml(enc(x.replace(/\n/g, '\r\n'))).lines[0].lyrics).toBe('Frère Åre')
   })
 })
+
+describe('fermatas', () => {
+  it('each line lists the beat where every fermata note ends (ties extend it)', () => {
+    const f = '<notations><fermata type="upright"/></notations>'
+    const x = score(part(measure(1, note('C', 5, 1) + note('D', 5, 1, f) + note('E', 5, 1, '<tie type="start"/>' + f)) +
+      measure(2, note('E', 5, 1, '<tie type="stop"/>') + note('F', 5, 2))))
+    expect(readMusicXml(enc(x)).lines[0].fermatas).toEqual([2, 4])
+  })
+  it('no fermatas: field left out', () => expect(readMusicXml(enc(silent)).lines[0]).not.toHaveProperty('fermatas'))
+})

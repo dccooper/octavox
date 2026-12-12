@@ -268,3 +268,5 @@ describe('contractions espeak gets wrong (library scan 2026-12-12)', () => {
   it("ris'n is sung 'riz-n', not 'riss-n'", () => expect(phonemizeWord("ris'n", 'en', 1)).toEqual(['R', 'IH', 'Z', 'N']));
   it("far-off is sung 'far-off', not 'fa-roff'", () => expect(phonemizeWord('faroff', 'en', 2)).toEqual(['F', 'AA', 'R', 'AO', 'F']));
 });
+
+it('excelsis is sung church-Latin "ek-shel-sis"', () => expect(phonemizeWord('excelsis', 'en', 3)).toEqual(['EH', 'K', 'SH', 'EH', 'L', 'S', 'IH', 'S']))

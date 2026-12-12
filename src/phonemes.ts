@@ -21,9 +21,7 @@ function c(f: F4, dur: number, voice: number, noise: number, extra: Partial<Phon
   return { vowel: false, f, bw: [100, 120, 160, 250], voice, noise, dur, mouth: '=', ...extra };
 }
 
-const FR = 0.08;
-const ST = 0.07; // closure + burst + release
-const OT = 0.06;
+// ponytail: Klatt inherent durations x 0.8 (Chimera's sung-consonant factor), seconds
 const CL = 0.65; // stop closure fraction
 // Frication bands (centre, width): place of articulation lives here.
 const B_S: [number, number] = [5500, 2500];
@@ -54,32 +52,32 @@ export const PHONEMES: Record<string, PhonemeSpec> = {
   UE: v([280, 1700, VOWEL_F3, VOWEL_F4], 'o'),
   OE: v([420, 1500, VOWEL_F3, VOWEL_F4], 'o'),
   // fricatives / affricates (noise)
-  S: c([300, 1400, 5000, 6000], FR, 0, 1, { band: B_S }),
-  SH: c([300, 1800, 3000, 5500], FR, 0, 1, { band: B_SH }),
-  F: c([300, 1200, 2800, 5000], FR, 0, 0.4, { band: B_F }),
-  TH: c([300, 1400, 2800, 5500], FR, 0, 0.4, { band: B_TH }),
-  HH: c([500, 1500, 2500, 3500], FR, 0, 0.5, { band: [1500, 3000] }),
-  Z: c([300, 1400, 5000, 6000], FR, 0.5, 1, { band: B_S }),
-  V: c([300, 1100, 2400, 4500], FR, 0.5, 0.4, { band: B_F }),
-  ZH: c([300, 1800, 3000, 5500], FR, 0.5, 1, { band: B_SH }),
-  DH: c([300, 1300, 2700, 5000], FR, 0.5, 0.4, { band: B_TH }),
-  CH: c([300, 1800, 3000, 5500], FR, 0, 1, { band: B_SH }),
-  JH: c([300, 1800, 3000, 5500], FR, 0.5, 1, { band: B_SH }),
+  S: c([300, 1400, 5000, 6000], 0.084, 0, 1, { band: B_S }),
+  SH: c([300, 1800, 3000, 5500], 0.084, 0, 1, { band: B_SH }),
+  F: c([300, 1200, 2800, 5000], 0.080, 0, 0.4, { band: B_F }),
+  TH: c([300, 1400, 2800, 5500], 0.072, 0, 0.4, { band: B_TH }),
+  HH: c([500, 1500, 2500, 3500], 0.064, 0, 0.5, { band: [1500, 3000] }),
+  Z: c([300, 1400, 5000, 6000], 0.060, 0.5, 1, { band: B_S }),
+  V: c([300, 1100, 2400, 4500], 0.048, 0.5, 0.4, { band: B_F }),
+  ZH: c([300, 1800, 3000, 5500], 0.056, 0.5, 1, { band: B_SH }),
+  DH: c([300, 1300, 2700, 5000], 0.040, 0.5, 0.4, { band: B_TH }),
+  CH: c([300, 1800, 3000, 5500], 0.100, 0, 1, { band: B_SH }),
+  JH: c([300, 1800, 3000, 5500], 0.080, 0.5, 1, { band: B_SH }),
   // stops: closure, burst in a place band, then (voiceless) aspiration into the vowel
-  P: c([300, 800, 2300, 3400], ST, 0, 0.6, { band: B_LAB, closure: CL, aspirated: true }),
-  B: c([200, 800, 2300, 3400], ST, 0.7, 0.4, { band: B_LAB, closure: CL }),
-  T: c([300, 1700, 2600, 3500], ST, 0, 0.8, { band: B_ALV, closure: CL, aspirated: true }),
-  D: c([200, 1700, 2600, 3500], ST, 0.7, 0.4, { band: B_ALV, closure: CL }),
-  K: c([300, 1800, 2400, 3500], ST, 0, 0.7, { band: B_VEL, closure: CL, aspirated: true }),
-  G: c([200, 1800, 2400, 3500], ST, 0.7, 0.4, { band: B_VEL, closure: CL }),
+  P: c([300, 800, 2300, 3400], 0.068, 0, 0.6, { band: B_LAB, closure: CL, aspirated: true }),
+  B: c([200, 800, 2300, 3400], 0.068, 0.7, 0.4, { band: B_LAB, closure: CL }),
+  T: c([300, 1700, 2600, 3500], 0.060, 0, 0.8, { band: B_ALV, closure: CL, aspirated: true }),
+  D: c([200, 1700, 2600, 3500], 0.060, 0.7, 0.4, { band: B_ALV, closure: CL }),
+  K: c([300, 1800, 2400, 3500], 0.064, 0, 0.7, { band: B_VEL, closure: CL, aspirated: true }),
+  G: c([200, 1800, 2400, 3500], 0.064, 0.7, 0.4, { band: B_VEL, closure: CL }),
   // sonorants: nasals are quiet and dark, liquids/glides sit 6 dB under vowels
-  L: c([360, 1300, 2700, 3400], OT, 1, 0, { level: 0.5 }),
-  M: { ...c([250, 1100, 2200, 3300], OT, 1, 0, { level: 0.25 }), bw: NASAL_BW },
-  N: { ...c([250, 1500, 2500, 3400], OT, 1, 0, { level: 0.25 }), bw: NASAL_BW },
-  NG: { ...c([250, 1900, 2500, 3400], OT, 1, 0, { level: 0.25 }), bw: NASAL_BW },
-  R: c([350, 1300, 1600, 3300], OT, 1, 0, { level: 0.5 }),
-  W: c([300, 700, 2200, 3300], OT, 1, 0, { level: 0.5 }),
-  Y: c([260, 2070, 3020, 3600], OT, 1, 0, { level: 0.5 }),
+  L: c([360, 1300, 2700, 3400], 0.064, 1, 0, { level: 0.5 }),
+  M: { ...c([250, 1100, 2200, 3300], 0.056, 1, 0, { level: 0.25 }), bw: NASAL_BW },
+  N: { ...c([250, 1500, 2500, 3400], 0.048, 1, 0, { level: 0.25 }), bw: NASAL_BW },
+  NG: { ...c([250, 1900, 2500, 3400], 0.076, 1, 0, { level: 0.25 }), bw: NASAL_BW },
+  R: c([350, 1300, 1600, 3300], 0.064, 1, 0, { level: 0.5 }),
+  W: c([300, 700, 2200, 3300], 0.064, 1, 0, { level: 0.5 }),
+  Y: c([260, 2070, 3020, 3600], 0.064, 1, 0, { level: 0.5 }),
 };
 
 export function phoneme(code: string): PhonemeSpec {

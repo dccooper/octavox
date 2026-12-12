@@ -88,3 +88,8 @@ export function drawDoll(name: string, mouth: string, muted: boolean): string {
     .map((line) => line.split('o o').join(eyes).split('M').join(glyph))
     .join('\n');
 }
+
+/** Rows of single characters: the UI puts each in its own 1ch cell, so rows align even when a fallback font draws the box glyphs. */
+export function artCells(text: string): string[][] {
+  return text.split('\n').map((row) => [...row]);
+}

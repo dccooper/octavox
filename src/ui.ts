@@ -2,7 +2,7 @@ import { parseMidi } from './midi';
 import { allocate, DOLLS } from './choir';
 import { renderVoice, REVERB_T60 } from './synth';
 import { mixdown, encodeWav } from './wav';
-import { drawDoll } from './art';
+import { drawDoll, artCells } from './art';
 import { segmentAt, gainsFor, loadErrorMessage, positionAt, formatTime, MASTER_GAIN } from './player';
 import { segmentNote, mouthFor } from './phonemes';
 import { applyLeads } from './timing';
@@ -20,6 +20,7 @@ interface Cell {
   name: string;
   root: HTMLElement;
   pre: HTMLPreElement;
+  art?: string;
   syl: HTMLElement;
   buffer: Float32Array;
   segs: Segment[];
@@ -74,7 +75,15 @@ export function initUi(doc: Document): void {
 
   function draw(c: Cell, mouth: string, syl: string): void {
     const off = gains()[cells.indexOf(c)] === 0;
-    c.pre.textContent = drawDoll(c.name, off ? ' ' : mouth, off);
+    const art = drawDoll(c.name, off ? ' ' : mouth, off);
+    if (c.art !== art) {
+      c.art = art;
+      c.pre.replaceChildren(...artCells(art).flatMap((row, r) => [...(r ? ['\n'] : []), ...row.map((ch) => {
+        const i = doc.createElement('i');
+        i.textContent = ch;
+        return i;
+      })]));
+    }
     c.root.classList.toggle('singing', !off && mouth !== '.');
     c.syl.textContent = syl;
   }

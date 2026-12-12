@@ -1,0 +1,77 @@
+/* Library layout A/B mockups. Dev-only: not part of the build (vite builds index.html only).
+   A: tape rack, left   B: cassette cases, right   C: tape drawer   D: cassette strip + pop-down list */
+
+/* ---------- shared cassette pieces ---------- */
+[data-v] .key:nth-child(1) { --band: var(--amber); }
+[data-v] .key:nth-child(2) { --band: var(--orange); }
+[data-v] .key:nth-child(3) { --band: var(--rust); }
+[data-v] .key:nth-child(4) { --band: var(--brown); }
+[data-v] .key .n::before { content: "C-"; }
+[data-v] .key { --label: #efe6cf; --shell: #211c18; font-family: "Courier New", "Nimbus Mono PS", "Liberation Mono", monospace; font-weight: 700; color: #2b241c; }
+
+/* spine: the edge of a cassette in a rack (A, C) */
+[data-v="A"] .key, [data-v="C"] .key {
+  padding: 0.55rem 0.8rem 0.45rem; border: 4px solid var(--shell); border-radius: 3px; border-width: 4px 6px;
+  background: linear-gradient(var(--band) 0 5px, transparent 5px 7px, var(--band) 7px 9px, transparent 9px), var(--grain), var(--label);
+  box-shadow: 0 2px 0 #000, inset 0 -1px 0 rgba(0,0,0,.15); transition: transform .12s;
+}
+[data-v="A"] .key[aria-pressed="true"], [data-v="C"] .key[aria-pressed="true"] {
+  transform: translateX(0.9rem); border-bottom: 4px solid var(--shell); box-shadow: -0.9rem 0 0 -0.3rem rgba(0,0,0,.45), 0 2px 0 #000;
+}
+[data-v="A"] .key .n, [data-v="C"] .key .n { color: var(--rust); }
+
+/* cassette front: label, window, two reels (B, D) */
+[data-v="B"] .key, [data-v="D"] .key {
+  position: relative; aspect-ratio: 1.6; padding: 10% 11% 0; text-align: left; border-radius: 7px; font-size: 0.8rem; line-height: 1.15;
+  display: flex; align-items: flex-start; overflow: hidden;
+  background:
+    radial-gradient(circle at 34% 79%, #d9d0bd 0 3px, var(--shell) 3px 7px, #d9d0bd 7px 9px, transparent 9.5px),
+    radial-gradient(circle at 66% 79%, #d9d0bd 0 3px, var(--shell) 3px 7px, #d9d0bd 7px 9px, transparent 9.5px),
+    linear-gradient(#3b342d, #3b342d) center 82% / 50% 24% no-repeat,
+    linear-gradient(var(--band), var(--band)) center 52% / 86% 3px no-repeat,
+    linear-gradient(var(--label), var(--label)) center 10% / 86% 58% no-repeat,
+    var(--grain), var(--shell);
+  box-shadow: 0 3px 0 #000, inset 0 1px 0 rgba(255,255,255,.12);
+}
+[data-v="B"] .key .n, [data-v="D"] .key .n { position: absolute; right: 0.9rem; bottom: 0.35rem; font: 0.7rem var(--mono); color: var(--amber); }
+[data-v="B"] .key[aria-pressed="true"], [data-v="D"] .key[aria-pressed="true"] {
+  transform: translateY(-4px); border-bottom: 0; box-shadow: 0 7px 0 -2px #000, 0 0 0 2px var(--amber), 0 0 14px rgba(242,165,65,.45);
+}
+
+/* ---------- A: tape rack on the left, singers stay above the fold ---------- */
+[data-v="A"] main, [data-v="B"] main { max-width: 86rem; margin-top: 1rem; display: grid; column-gap: 1.5rem; }
+[data-v="A"] main { grid-template-columns: 19rem 1fr; grid-template-areas: "h h" "s s" "lib ctl" "lib grid" "f f"; }
+[data-v="B"] main { grid-template-columns: 1fr 21rem; grid-template-areas: "h h" "s s" "ctl lib" "grid lib" "f f"; }
+[data-v="A"] header, [data-v="B"] header { grid-area: h; } [data-v="A"] .stripes, [data-v="B"] .stripes { grid-area: s; }
+[data-v="A"] #controls, [data-v="B"] #controls { grid-area: ctl; } [data-v="A"] #grid, [data-v="B"] #grid { grid-area: grid; }
+[data-v="A"] footer, [data-v="B"] footer { grid-area: f; }
+[data-v="A"] #library, [data-v="B"] #library { grid-area: lib; margin: 0; display: flex; flex-direction: column; align-self: stretch; min-height: 0; }
+[data-v="A"] .lede, [data-v="B"] .lede, [data-v="C"] .lede, [data-v="D"] .lede { display: none; }
+[data-v="A"] .keys { grid-template-columns: 1fr; gap: 0.35rem; padding-right: 0.9rem; }
+[data-v="A"] .tape, [data-v="B"] .tape { grid-template-columns: 1fr; flex: 1 1 0; max-height: none; min-height: 8rem; }
+[data-v="B"] .keys { grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+[data-v="B"] .key { font-size: 0.72rem; }
+[data-v="A"] .readout, [data-v="B"] .readout { flex-basis: 12rem; }
+
+/* ---------- C: tape drawer slides over the singers ---------- */
+[data-v="C"] #library { position: fixed; z-index: 10; top: 0; bottom: 0; left: 0; width: 23rem; margin: 0; border-radius: 0 14px 14px 0;
+  display: flex; flex-direction: column; transform: translateX(-105%); transition: transform .2s ease-out; }
+[data-v="C"].open #library { transform: none; box-shadow: 0 0 0 100vmax rgba(20,15,10,.45), inset 0 3px 8px rgba(0,0,0,.5); }
+[data-v="C"] .keys { grid-template-columns: 1fr; gap: 0.35rem; padding-right: 0.9rem; }
+[data-v="C"] .tape { grid-template-columns: 1fr; flex: 1; max-height: none; }
+
+/* ---------- D: cassette strip in the header, list pops down over the singers ---------- */
+[data-v="D"] main { position: relative; }
+[data-v="D"] #library { position: relative; z-index: 5; padding: 0; margin: 0 0 1rem; background: none; box-shadow: none; }
+[data-v="D"] .keys { margin: 0; gap: 1rem; }
+[data-v="D"] .key { aspect-ratio: 2; font-size: 0.85rem; }
+[data-v="D"] .tape { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 0.5rem); max-height: 22rem; padding: 0.8rem;
+  border: 6px solid var(--deck); box-shadow: 0 18px 40px rgba(0,0,0,.5), inset 0 3px 8px rgba(0,0,0,.8); }
+[data-v="D"].open .tape { display: grid; }
+
+/* ---------- switcher (hidden in screenshots with ?shot) ---------- */
+#ab { position: fixed; z-index: 20; right: 1rem; bottom: 1rem; display: flex; gap: 0.4rem; align-items: center; padding: 0.5rem 0.7rem;
+  background: var(--deck); color: var(--putty-hi); border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,.4); font-size: 0.85rem; }
+#ab a { padding: 0.25rem 0.6rem; border-radius: 5px; color: var(--ink); background: var(--putty); text-decoration: none; font-weight: 700; }
+#ab a[aria-current] { background: var(--orange); color: #fff4e6; }
+[data-shot] #ab { display: none; }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ART, drawDoll } from '../src/art';
+import { ART, drawDoll, artCells } from '../src/art';
 
 const NAMES = ['Boulder', 'Fennimore', 'Quill', 'Marguerite', 'Juniper', 'Wren', 'Clementine', 'Tinsel'];
 
@@ -81,5 +81,17 @@ describe('drawDoll', () => {
 
   it('throws Error("unknown doll") for an unknown name', () => {
     expect(() => drawDoll('Nobody', 'O', false)).toThrow(new Error('unknown doll'));
+  });
+});
+
+// Phones without box-drawing glyphs in their monospace font fall back to a font with other widths;
+// one fixed-width cell per character keeps the rows aligned anyway.
+describe('artCells', () => {
+  it('test_one_cell_per_char: 7 rows of 11 single-character cells for every doll', () => {
+    for (const n of NAMES) {
+      const rows = artCells(drawDoll(n, 'O', false));
+      expect(rows).toHaveLength(7);
+      for (const r of rows) { expect(r).toHaveLength(11); for (const ch of r) expect([...ch]).toHaveLength(1); }
+    }
   });
 });

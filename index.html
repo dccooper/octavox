@@ -18,7 +18,7 @@
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100vh; color: var(--ink); font: 15px/1.5 var(--ui);
          background: var(--putty-lo) repeating-linear-gradient(90deg, transparent 0 3px, rgba(0,0,0,.035) 3px 4px); }
-  main { max-width: 66rem; margin: 2rem auto; padding: 2rem 2rem 1.5rem; background: var(--putty); border-radius: 22px;
+  main { max-width: 86rem; margin: 1rem auto; padding: 2rem 2rem 1.5rem; background: var(--putty); border-radius: 22px;
          box-shadow: inset 0 2px 0 var(--putty-hi), inset 0 -3px 0 var(--putty-lo), 0 18px 40px rgba(40,30,20,.35); }
 
   /* name plate, stripe band, speaker grille */
@@ -31,7 +31,6 @@
             box-shadow: inset 0 2px 4px rgba(0,0,0,.3); }
   .stripes { height: 18px; margin: 1.25rem -2rem 1.5rem;
              background: linear-gradient(var(--amber) 0 25%, var(--orange) 25% 50%, var(--rust) 50% 75%, var(--brown) 75%); }
-  .lede { margin: 0 0 1rem; color: var(--ink-soft); max-width: 40rem; }
 
   /* control deck */
   #controls { display: flex; flex-wrap: wrap; gap: 0.8rem 1rem; align-items: center; padding: 1rem;
@@ -65,6 +64,7 @@
   .lcd::after { content: ""; position: absolute; inset: 0; pointer-events: none;
                 background: repeating-linear-gradient(transparent 0 2px, rgba(0,0,0,.22) 2px 3px); }
   .doll pre { margin: 0; font-family: var(--mono); font-size: 1.2rem; line-height: 1.15; }
+  .doll pre i { display: inline-block; width: 1ch; text-align: center; font-style: normal; } /* fixed cells: rows align under fallback fonts */
   .syl { font-family: var(--mono); min-height: 1.5em; margin-top: 0.4rem; color: var(--amber); text-shadow: 0 0 6px rgba(242,165,65,.6); }
   .plate { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.6rem; padding: 0 0.3rem; }
   .name { font-weight: 700; letter-spacing: 0.04em; }
@@ -77,16 +77,28 @@
   .doll.solo .part::after { content: ", solo"; }
   .doll:focus-visible, button:focus-visible:not(.tape button), select:focus-visible, .switch:has(input:focus-visible) { outline: 3px solid var(--orange); outline-offset: 3px; }
 
-  /* song library: tape-deck category keys over a VFD tape list (docs/features/song-library-picker.md) */
-  #library { margin-bottom: 1rem; padding: 0.9rem 1rem 1rem; background: var(--deck); border-radius: 14px; box-shadow: inset 0 3px 8px rgba(0,0,0,.5); }
-  .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-bottom: 0.8rem; }
-  .key { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; text-align: left; padding: 0.7rem 0.8rem 0.6rem; font-weight: 700; border-radius: 4px 4px 7px 7px; }
-  .key .n { font: 0.8rem var(--mono); color: var(--ink-soft); }
-  .key[aria-pressed="true"] { transform: translateY(3px); box-shadow: 0 0 0 var(--putty-lo), inset 0 2px 4px rgba(0,0,0,.25);
-                              border-bottom: 3px solid var(--amber); }
+  /* song library: a rack of cassette spines over a VFD tape list (docs/features/song-library-picker.md, library-rack.md) */
+  #library { display: flex; flex-direction: column; margin-bottom: 1rem; padding: 0.9rem 1rem 1rem; background: var(--deck); border-radius: 14px; box-shadow: inset 0 3px 8px rgba(0,0,0,.5); }
+  .keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.35rem; margin-bottom: 0.8rem; padding-right: 0.9rem; }
+  .key { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; text-align: left; padding: 0.55rem 0.8rem 0.45rem;
+         font-family: "Courier New", "Nimbus Mono PS", "Liberation Mono", monospace; font-weight: 700; color: #2b241c;
+         border: solid #211c18; border-width: 4px 6px; border-radius: 3px; transition: transform .12s; }
+  .key { --band: var(--amber); } .key:nth-child(2) { --band: var(--orange); } .key:nth-child(3) { --band: #7a7a3c; }
+  .key:nth-child(4) { --band: var(--rust); } .key:nth-child(5) { --band: var(--brown); }
+  .key .n { font: 0.8rem var(--mono); color: var(--rust); white-space: nowrap; }
+  .key .n::before { content: "C-" / ""; }
+  .key[aria-pressed="true"] { transform: translateX(0.9rem); }
   .tape { list-style: none; margin: 0; padding: 0.6rem 0.4rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); column-gap: 1rem; align-content: start; max-height: 14.5rem; overflow-y: auto;
           background: radial-gradient(ellipse at 50% 40%, rgba(127,245,220,.045), transparent 70%), var(--glass); border-radius: 8px;
           box-shadow: inset 0 3px 8px rgba(0,0,0,.8); scrollbar-color: var(--vfd-dim) transparent; }
+  @media (min-width: 1100px) {
+    main { display: grid; grid-template-columns: 19rem 1fr; column-gap: 1.5rem; grid-template-areas: "h h" "s s" "lib ctl" "lib grid" "f f"; }
+    header { grid-area: h; } .stripes { grid-area: s; } #controls { grid-area: ctl; } #grid { grid-area: grid; } footer { grid-area: f; }
+    #library { grid-area: lib; margin: 0; min-height: 0; }
+    .keys { grid-template-columns: 1fr; }
+    .tape { grid-template-columns: 1fr; flex: 1 1 0; max-height: none; min-height: 8rem; }
+    .readout { flex-basis: 12rem; }
+  }
   .tape button { all: unset; box-sizing: border-box; display: block; width: 100%; padding: 0.22rem 0.5rem 0.22rem 1.3rem; cursor: pointer; border-radius: 3px;
                  font-family: var(--mono); font-size: 0.92rem; color: var(--vfd); text-shadow: 0 0 5px rgba(127,245,220,.5); }
   .tape button:hover { background: rgba(127,245,220,.08); }
@@ -117,6 +129,10 @@
   #play { background: radial-gradient(ellipse 42% 48% at 46% 56%, rgba(255,214,180,.38), transparent 72%), var(--grain), var(--orange);
           box-shadow: 0 3px 0 var(--rust), inset 0 1px 0 rgba(255,255,255,.2), inset 0 0 0 1px rgba(90,30,10,.25); }
   .lcd { background: radial-gradient(ellipse at 50% 40%, rgba(127,245,220,.045), transparent 70%), var(--glass); }
+  .key { background: linear-gradient(var(--band) 0 5px, transparent 5px 7px, var(--band) 7px 9px, transparent 9px), var(--grain), #efe6cf;
+         box-shadow: 0 2px 0 #000, inset 0 -1px 0 rgba(0,0,0,.15); }
+  .key[aria-pressed="true"] { box-shadow: -0.9rem 0 0 -0.3rem rgba(0,0,0,.45), 0 2px 0 #000; }
+  @media (max-width: 1099px) { .keys { padding-right: 0; } .key[aria-pressed="true"] { transform: translateY(3px); box-shadow: 0 0 0 2px var(--amber); } }
   @media (max-width: 760px) {
     main { margin: 0; border-radius: 0; padding: 1.25rem 1rem; }
     .stripes { margin: 1rem -1rem 1.25rem; }
@@ -136,7 +152,6 @@
     <div class="grille" aria-hidden="true"></div>
   </header>
   <div class="stripes" aria-hidden="true"></div>
-  <p class="lede">Eight robot singers in four parts. Pick a song and press Play.</p>
   <nav id="library" aria-label="Song library"></nav>
   <div id="controls">
       <span id="now" class="readout" aria-live="polite"></span>
@@ -197,6 +212,20 @@
           <option value="were-you-there.mid">Were You There? (EN)</option>
           <option value="how-can-i-keep-from-singing.mid">How Can I Keep from Singing? (EN)</option>
           <option value="now-thank-we-all.mid">Now Thank We All Our God (EN)</option>
+        </optgroup>
+        <optgroup label="Bach chorales">
+          <option value="wachet-auf.mid">Wachet auf, ruft uns die Stimme, BWV 140 (DE)</option>
+          <option value="herzliebster-jesu.mid">Herzliebster Jesu, St Matthew Passion (DE)</option>
+          <option value="christus-der-uns-selig-macht.mid">Christus, der uns selig macht, St John Passion (DE)</option>
+          <option value="ermuntre-dich.mid">Ermuntre dich, mein schwacher Geist, Christmas Oratorio (DE)</option>
+          <option value="warum-sollt-ich.mid">Warum sollt ich mich denn grämen, Christmas Oratorio (DE)</option>
+          <option value="es-ist-gewisslich.mid">Es ist gewisslich an der Zeit, Christmas Oratorio (DE)</option>
+          <option value="christ-lag-in-todesbanden.mid">Christ lag in Todesbanden, BWV 4 (DE)</option>
+          <option value="jesu-meine-freude.mid">Jesu, meine Freude, BWV 358 (DE)</option>
+          <option value="nun-danket-alle-gott.mid">Nun danket alle Gott, BWV 386 (DE)</option>
+          <option value="wie-schoen-leuchtet.mid">Wie schön leuchtet der Morgenstern, BWV 436 (DE)</option>
+          <option value="wer-nur-den-lieben-gott.mid">Wer nur den lieben Gott lässt walten, BWV 434 (DE)</option>
+          <option value="o-lamm-gottes.mid">O Lamm Gottes, unschuldig, BWV 401 (DE)</option>
         </optgroup>
         <optgroup label="Opera &amp; stage">
           <option value="when-monarchs-unite.mid">When Monarchs Unite, Dido and Aeneas (EN)</option>

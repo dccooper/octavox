@@ -63,3 +63,15 @@ describe('master mix headroom', () => {
     expect(peak).toBeLessThanOrEqual(1.0);
   }, 60_000);
 });
+
+// Bach chorales: lower parts with their own lyric line sing the soprano's whole text (only holds/melisma differ)
+describe('Bach chorales keep every word in every part', () => {
+  const group = /<optgroup label="Bach chorales">([\s\S]*?)<\/optgroup>/.exec(INDEX)?.[1] ?? '';
+  const names = [...group.matchAll(/value="([^"]+)\.mid"/g)].map((m) => m[1]);
+  it('has 12 chorales', () => expect(names).toHaveLength(12));
+  const text = (line: string) => line.replace(/^[SATB]:/, '').replace(/[-_\s]/g, '').replace(/[^\p{L}]/gu, '');
+  it.each(names)('%s', (name) => {
+    const lines = readFileSync(`songs/${name}.lyrics.txt`, 'utf8').split('\n').filter((l) => /^[SATB]:/.test(l));
+    for (const l of lines.slice(1)) expect(text(l), l.slice(0, 2)).toBe(text(lines[0]));
+  });
+});

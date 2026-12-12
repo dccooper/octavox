@@ -2,6 +2,24 @@
 
 Newest first. Each entry: the hypothesis, the change, the measure JSON before and after (Silent Night against `choir_sample_silent_night.wav`), the verdict, and where the A/B WAVs are.
 
+## 2026-12-12: Crisp sibilants (kept by ear, deliberate exception to the rms rule)
+
+**Hypothesis:** "silent" is unclear through the melisma because S/T are too quiet (soprano line: −38 dB vs vowels; Chimera −20 dB) and the 5.5 kHz S band is cut by the 4.4 kHz lofi low-pass (centroid 3.9 kHz; Chimera 6.2 kHz).
+
+**Variants** (S Z T D noise only): A +15 dB through lofi (−16 dB vs vowels); B +15 dB mixed after lofi (−13 dB). User picked B "backed off a hair": shipped at +13 dB after lofi (−15 dB). Spec: `docs/features/crisp-sibilants.md`.
+
+| | before | after |
+|---|---|---|
+| rms, 16 bands (dB) | 2.60 | 4.74 |
+| rms, 160 Hz–4 kHz (15 bands) | 2.66 | 2.66 |
+| 5 kHz band, ours (ref −50.18) | −50.98 | −34.33 |
+| above5k, ours (ref −53.29) | −74 | −34.58 |
+| peak | 0.45 | 0.45 |
+
+**Verdict:** kept. The whole rms rise is the top band, where the Choir reference has nothing; below 5 kHz the error is unchanged. The user's ear overrules the reference here (intelligibility over matching the Choir's band-limit). Future runs: compare the 15-band rms, or treat 4.74 as the new baseline.
+
+**WAVs:** `scratchpad/sib/soprano-{before,A,B,final}.wav`, `choir-{before,A,B,final}.wav`.
+
 ## 2026-12-12: Vowel F1/F2 from Hillenbrand 1995 (rejected)
 
 **Hypothesis:** our vowel F1/F2 are Peterson & Barney 1952 values, and Chimera calibrates to Hillenbrand 1995 American male means. Our back vowels' F2 is about 17% low (AA, AO, and the AW/AY starts) and the close vowels' F1 about 20% low (IY, UW, the OY start). Raising back-vowel F2 should fill the 1 kHz (−6.5 dB) and 1.25 kHz (−3.9 dB) dips. F3/F4 and the glide targets are unchanged.

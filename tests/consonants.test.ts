@@ -124,8 +124,9 @@ describe('crisp consonants', () => {
     expect(rms(buf, 0, 0.01)).toBeGreaterThanOrEqual(0.7 * rms(buf, 0.03, 0.05));
   });
 
-  it('lofi is a clean ~5 kHz band-limit (matches the Choir reference): >6 kHz energy <= -40 dB', () => {
-    const { buf } = render(['S', 'AA', 'T', 'IY'], true);
+  // crisp S Z T D skip the low-pass by design (docs/features/crisp-sibilants.md)
+  it('lofi is a clean ~5 kHz band-limit for non-crisp sounds: >6 kHz energy <= -40 dB', () => {
+    const { buf } = render(['SH', 'AA', 'K', 'IY'], true);
     const n = 4096, i0 = Math.round(0.02 * SR);
     let hi = 0, all = 0;
     for (let f = 50; f < SR / 2; f += 50) {

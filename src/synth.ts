@@ -26,6 +26,7 @@ const GLIDE_LEN = 0.15; // ...and lasts this long (s), capped at 40% of the vowe
 const GLIDE_DEPTH = 0.75; // fraction of the way to the glide target (Choir reference: softer 2 kHz band)
 const BLOCK = 16; // samples between resonator coefficient updates
 const GAIN = 0.12;
+const CRISP_GAIN = 10 ** (13 / 20); // S Z T D: +13 dB, user A/B (crisp-sibilants.md)
 const NOISE_GAIN = 0.05; // noise RMS after band normalisation (Choir reference: consonants are gaps + faint ticks, not hiss)
 const VOICE_TARGET = 1.6; // vowel output RMS (pre-GAIN) the voice AGC converges to
 const AGC_TAU = 0.06; // seconds; adapts during settled vowels only
@@ -169,6 +170,7 @@ export function renderVoice(notes: Note[], opts: VoiceOpts): Float32Array {
   const sr = opts.sampleRate;
   const total = Math.round(opts.duration * sr);
   const out = new Float32Array(total);
+  const crisp = new Float32Array(total); // sibilant frication, mixed after reverb, clip and lofi
   const fmax = 0.45 * sr;
   const scale = opts.formantScale;
   let rng = 0x9e3779b9 | 0;
@@ -199,6 +201,7 @@ export function renderVoice(notes: Note[], opts: VoiceOpts): Float32Array {
     let prevG = 0;
     let seg = 0;
     let bandSeg = -1;
+    let isCrisp = false;
     let dphase = f0 / sr;
     let voiceAmp = 1, noiseAmp = 0, aspAmp = 0, lvl = 1;
     let adapt = false;
@@ -251,6 +254,7 @@ export function renderVoice(notes: Note[], opts: VoiceOpts): Float32Array {
           const band = src.band ?? [(src.f[2] + src.f[3]) / 2, Math.max(500, src.f[3] - src.f[2])];
           setBand(band[0] * scale, band[1] * scale, sr);
           bandSeg = seg;
+          isCrisp = src.crisp === true;
         }
         // vibrato
         const tn = t - note.start;
@@ -291,7 +295,9 @@ export function renderVoice(notes: Note[], opts: VoiceOpts): Float32Array {
       if (noiseAmp > 0 || ny1 !== 0) {
         const yn = bq[0] * noise + bq[1] * nx2 - bq[2] * ny1 - bq[3] * ny2;
         nx2 = nx1; nx1 = noise; ny2 = ny1; ny1 = yn;
-        x += yn * bq[4] * noiseAmp * NOISE_GAIN;
+        const nz = yn * bq[4] * noiseAmp * NOISE_GAIN;
+        if (isCrisp) crisp[i] += nz * CRISP_GAIN * note.gain * GAIN * (t > endT ? Math.max(0, 1 - (t - endT) / RELEASE) : 1);
+        else x += nz;
       }
 
       const env = t > endT ? Math.max(0, 1 - (t - endT) / RELEASE) : 1;
@@ -302,6 +308,7 @@ export function renderVoice(notes: Note[], opts: VoiceOpts): Float32Array {
   if (opts.reverb !== false) reverb(out, sr); // before the soft clip, which keeps the sum within +-1
   for (let i = 0; i < total; i++) out[i] = Math.tanh(out[i]);
   if (opts.lofi) bandLimit(out, sr); // after the soft clip, so no new harmonics above the cutoff
+  for (let i = 0; i < total; i++) out[i] += crisp[i]; // crisp sibilants skip the low-pass
   return out;
 }
 

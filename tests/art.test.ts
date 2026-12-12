@@ -37,17 +37,42 @@ describe('ART', () => {
   });
 });
 
+describe('ART v2 layout', () => {
+  it('test_grid: every doll is 7 rows x 11 columns', () => {
+    for (const name of NAMES) {
+      expect(ART[name], name).toHaveLength(7);
+      for (const line of ART[name]) expect([...line].length, `${name}: ${line}`).toBe(11);
+    }
+  });
+
+  it('test_face_aligned: eyes on row 3 cols 4-6, mouth on row 4 col 5', () => {
+    for (const name of NAMES) {
+      expect([...ART[name][3]].slice(4, 7).join(''), name).toBe('o o');
+      expect([...ART[name][4]][5], name).toBe('M');
+    }
+  });
+
+  it('test_charset: ASCII, box drawing, block elements and middle dot only', () => {
+    const ok = /^[\x20-\x7e─-╿▀-▟·]*$/;
+    for (const name of NAMES) for (const line of ART[name]) expect(ok.test(line), `${name}: ${line}`).toBe(true);
+  });
+});
+
 describe('drawDoll', () => {
-  it('draws the eyes and mouth glyph when not muted', () => {
-    const out = drawDoll('Tinsel', 'O', false);
-    expect(out).toContain('( o o )');
-    expect(out).toContain('( O )');
+  const mouthRow = (mouth: string, muted = false) => drawDoll('Tinsel', mouth, muted).split('\n')[4];
+
+  it('maps mouth codes to glyphs', () => {
+    expect(mouthRow('O')).toBe('  │  O  │  ');
+    expect(mouthRow('o')).toBe('  │  o  │  ');
+    expect(mouthRow('-')).toBe('  │  ─  │  ');
+    expect(mouthRow('=')).toBe('  │  ═  │  ');
+    expect(mouthRow('.')).toBe('  │  ·  │  ');
   });
 
   it('draws muted eyes and a blank mouth when muted', () => {
-    const out = drawDoll('Tinsel', 'O', true);
-    expect(out).toContain('( - - )');
-    expect(out).toContain('(   )');
+    const rows = drawDoll('Tinsel', 'O', true).split('\n');
+    expect(rows[3]).toBe('  │ ─ ─ │  ');
+    expect(rows[4]).toBe('  │     │  ');
   });
 
   it('joins lines with newlines', () => {

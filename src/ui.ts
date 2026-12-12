@@ -7,6 +7,7 @@ import { segmentAt, gainsFor, loadErrorMessage, positionAt, formatTime, MASTER_G
 import { segmentNote, mouthFor } from './phonemes';
 import { applyLeads } from './timing';
 import type { Note, Segment, Song } from './types';
+import { mountLibrary } from './library';
 
 const SR = 22050;
 
@@ -257,6 +258,7 @@ export function initUi(doc: Document): void {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
 
+  mountLibrary($('library'), sel, $('now'));
   buildGrid();
   void load();
 }

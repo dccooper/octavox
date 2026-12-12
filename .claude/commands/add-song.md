@@ -1,0 +1,15 @@
+---
+description: Import a public-domain score (MusicXML or ABC, file or URL) as a choir song
+---
+
+Add the song from `$ARGUMENTS` to the choir. Follow `docs/song-import.md` and `docs/song-format.md`.
+
+1. Fetch or read `$ARGUMENTS` (a file path or URL). Save a URL download under a temporary directory, not in the repo.
+2. Check the licence. Only public domain, CC0 or CC BY. If it is anything else or unclear, stop and tell the user. Never use CPDL (it blocks automated access).
+3. Run the inventory: `npx tsx tools/lines.ts <file>`.
+4. Choose the S/A/T/B lines and a transposition. Justify each choice against the ranges S 60-81, A 55-74, T 48-69, B 40-62. For opera use the chorus SATB staves, not solo or orchestra lines. If only a solo line exists, you may arrange simple A/T/B from the piano reduction and must say so in `songs/SOURCES.md`.
+5. Write the song: `npx tsx tools/lines.ts <file> --map S=<id>,A=<id>,T=<id>,B=<id> [--transpose N] [--lang L] > <name>.song.json` (in a scratch directory; only the .mid and .lyrics.txt go in `songs/`).
+6. Check espeak output for odd words with `npx tsx -e "import {phonemizeWord} from './tools/phonemize'; console.log(phonemizeWord('<word>','<lang>',<syllables>))"`. Add `"phonemes": {"word": "CODES ..."}` for wrong words (codes are in `src/phonemes.ts`).
+7. Convert: `npx tsx tools/song.ts <name>.song.json songs`.
+8. Paste the printed `<option>` line into the song `<select>` in `index.html`, and add a row to `songs/SOURCES.md` with the source URL, licence and text author.
+9. Render a check (see the existing render tooling in `package.json` scripts or `tools/`), listen or inspect the result, and report what you chose and why.

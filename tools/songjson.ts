@@ -8,7 +8,8 @@ const NAMES = { S: 'Soprano', A: 'Alto', T: 'Tenor', B: 'Bass' } as const;
 
 const clean = (s: string) => s.replace(/^﻿/, '').normalize('NFC').split(/\s+/).filter(Boolean).join(' ');
 // ponytail: syllables = tokens split on whitespace and '-'; '_' is one (a hold)
-const syllables = (lyrics: string) => clean(lyrics).split(/[\s-]+/).filter(Boolean).length;
+// mirrors applyLyrics in phonemize.ts: punctuation-only tokens count 0, "_" counts 1
+const syllables = (lyrics: string) => clean(lyrics).split(/\s+/).reduce((n, tok) => n + tok.replace(/[\u2018\u2019\u02BC]/g, "'").split("-").map((p) => (p === "_" ? p : p.replace(/[^\p{L}\p{N}']/gu, ""))).filter(Boolean).length, 0);
 
 export function parseSongJson(text: string): SongJson {
   let j: any;
@@ -47,9 +48,11 @@ export function songJsonToSong(s: SongJson): Song {
   const spb = 60 / s.bpm;
   const tracks: Track[] = [];
   let duration = 0;
-  for (const k of ORDER) {
+  const last = ORDER.reduce((a, k, i) => (s.parts[k] ? i : a), 0);
+  for (const k of ORDER.slice(0, last + 1)) {
     const p = s.parts[k];
-    if (!p) continue;
+    // a missing middle part keeps an empty track so track index == part index (applyLyrics relies on it)
+    if (!p) { tracks.push({ name: NAMES[k], notes: [] }); continue; }
     let t = 0;
     const notes: Track['notes'] = [];
     for (const [pitch, beats] of p.notes) {

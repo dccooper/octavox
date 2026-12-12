@@ -49,4 +49,14 @@ describe('songjson', () => {
     const s = parseSongJson(mk({ S: { notes: [[60, 1], [62, 1]], lyrics: '  a\r\n b  ' } }));
     expect(songJsonLyrics(s)).toBe('# T\nS: a b\n');
   });
+  it("punctuation-only tokens and heav'n count like applyLyrics", () => {
+    expect(() => parseSongJson(mk({ S: { notes: [[60, 1], [62, 1], [64, 1]], lyrics: "heav'n, \u2014 glo-ry" } }))).not.toThrow();
+    expect(() => parseSongJson(mk({ S: { notes: [[60, 1], [62, 1]], lyrics: "a , b" } }))).not.toThrow();
+  });
+  it("gap part keeps track index equal to part index", () => {
+    const s = parseSongJson(mk({ S: { notes: [[60, 1]] }, T: { notes: [[50, 1]] } }));
+    const tr = songJsonToSong(s).tracks;
+    expect(tr.map((t) => t.name)).toEqual(["Soprano", "Alto", "Tenor"]);
+    expect(tr[1].notes).toEqual([]);
+  });
 });

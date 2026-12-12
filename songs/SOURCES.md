@@ -112,5 +112,25 @@ Four-part settings from the [Open Hymnal Project](https://openhymnal.org) ABC co
 | blessed-assurance.mid | Blessed Assurance | Assurance, Phoebe P. Knapp, 1873 | Fanny Crosby, 1873 | override: blessèd |
 | were-you-there.mid | Were You There? | African-American spiritual; setting attr. C. Winfred Douglas, 1940 (Open Hymnal, public domain) | African-American spiritual | transposed +1 |
 | how-can-i-keep-from-singing.mid | How Can I Keep from Singing? | Robert Lowry, 1869 | attr. Robert Lowry, 1869 | |
+| wake-awake.mid | Wake, Awake, for Night Is Flying | Wachet auf, Philipp Nicolai, 1599 | Philipp Nicolai, tr. Catherine Winkworth, 1858 | |
+| holy-god-we-praise.mid | Holy God, We Praise Thy Name | Grosser Gott | attr. Ignaz Franz, 1774, tr. Clarence A. Walworth, 1858 | |
+| jesus-shall-reign.mid | Jesus Shall Reign | Duke Street, John Hatton | Isaac Watts, 1719 | |
+| praise-my-soul.mid | Praise, My Soul, the King of Heaven | Lauda Anima, John Goss, 1869 | Henry F. Lyte, 1834 | |
+| of-the-fathers-love.mid | Of the Father's Love Begotten | Divinum Mysterium, plainsong | Prudentius, tr. J. M. Neale and H. W. Baker | |
+| christ-the-lord-is-risen.mid | Christ the Lord Is Risen Today | Easter Hymn, Lyra Davidica, 1708 | Charles Wesley, 1739 | |
+| o-for-a-thousand-tongues.mid | O for a Thousand Tongues to Sing | Azmon, Carl G. Gläser, 1828; setting Lowell Mason, 1839 | Charles Wesley, 1740 | |
+| the-churchs-one-foundation.mid | The Church's One Foundation | Aurelia, Samuel Sebastian Wesley, 1864 | Samuel John Stone, 1866 | |
+| guide-me-o-thou.mid | Guide Me, O Thou Great Jehovah | Open Hymnal setting | William Williams, 1745, tr. Peter Williams, 1771 | |
+| now-thank-we-all.mid | Now Thank We All Our God | Nun danket, Johann Crüger, 1647; Evangelical Lutheran Hymn-Book, 1931 | Martin Rinkart, tr. Catherine Winkworth, 1856 | two-staff chords split into S/A (treble) and T/B (bass) |
+| away-in-a-manger.mid | Away in a Manger | Mueller, James R. Murray, 1887; Hymnal for American Youth, 1919 | anonymous, 1885 | source has melody+alto and bass octaves only: S/A from the treble, B from the bass, tenor arranged for Octavox on chord tones |
 
-Skipped: Away in a Manger and Now Thank We All Our God (two staves with chords, so the four parts can't be separated).
+Skipped: For All the Saints (six staves, tune in unison), Let All Mortal Flesh Keep Silence, Come, Thou Long-Expected Jesus (three voices), Jesus Christ Is Risen Today (soprano alleluia melismas fail the homophony check).
+
+## Mutopia madrigal and pavane (own words per part)
+
+Notes from the Mutopia MIDI, words from the LilyPond source, aligned per voice (slurred notes hold the syllable, tied notes merge).
+
+| File | Song | Mutopia | License | Text | Notes |
+|------|------|---------|---------|------|-------|
+| belle-qui-tiens.mid | Belle qui tiens ma vie (FR) | Pavan, T. Arbeau, Orchésographie 1588 | Public Domain | Anonymous, first verse | upper three parts transposed -12; sung final e's via overrides |
+| the-silver-swan.mid | The Silver Swan (EN) | The Silver Swan, O. Gibbons, 1612 (SAATB) | Public Domain | Anonymous | cantus/quintus/altus/bass as S/A/T/B, tenor dropped; each part sings its own words |

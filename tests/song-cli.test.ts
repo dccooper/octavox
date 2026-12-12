@@ -34,4 +34,14 @@ describe('song CLI', () => {
     expect(existsSync(out)).toBe(false);
     expect(readdirSync(dir)).toEqual(['bad.song.json']);
   }, 60000);
+
+  it("S+T only with tenor lyrics, escaped option", () => {
+    const dir = mkdtempSync(join(tmpdir(), "song st "));
+    const f = join(dir, "st.song.json");
+    writeFileSync(f, JSON.stringify({ title: "A<b>\"", lang: "en", bpm: 60, parts: { S: { notes: [[60, 1], [62, 1]], lyrics: "a, b" }, T: { notes: [[50, 1], [50, 1]], lyrics: "la la" } } }));
+    const r = run(f, join(dir, "out"));
+    expect(r.stderr).toBe("");
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain("A&lt;b>&quot; (EN)");
+  }, 60000);
 });

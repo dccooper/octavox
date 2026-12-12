@@ -22,7 +22,8 @@ function main(): void {
     mkdirSync(outDir, { recursive: true });
     writeFileSync(join(outDir, `${name}.mid`), mid);
     writeFileSync(join(outDir, `${name}.lyrics.txt`), lyrics, 'utf8');
-    process.stdout.write(`<option value="${name}.mid">${sj.title} (${sj.lang.toUpperCase()})</option>\n`);
+    const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+    process.stdout.write(`<option value="${esc(name)}.mid">${esc(sj.title)} (${esc(sj.lang.toUpperCase())})</option>\n`);
   } catch (e) {
     process.stderr.write(`song: ${(e as Error).message}\n`);
     process.exit(1);
